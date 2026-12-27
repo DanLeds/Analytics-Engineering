@@ -22,6 +22,6 @@ BEGIN
     SET data_documentcontrolsdata_status = 'CORRECTED', time = time + interval '1 minute'
     WHERE id = 'control_400_2';
 
-    UPDATE analytics."RESULTS_CONTROL_SCORE_HISTORY"
+    UPDATE analytics.fct_control_scores_history
     SET snapshot_date = snapshot_date - 1, unique_key = unique_key || '_yesterday';
 END $$;

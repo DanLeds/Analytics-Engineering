@@ -1,0 +1,123 @@
+version: 2
+
+models:
+  - name: stg_document_controls
+    description: >
+      One row per control event applied to a document by the fraud detection service.
+      Only the first control of the source JSON array is read.
+    config:
+      meta:
+        owner: Fraud Team / dan_leds@document_fraud.com
+    columns:
+      - name: event_id
+        description: Unique identifier of the control event
+        data_tests:
+          - unique
+          - not_null
+      - name: control_applied_status
+        description: Overall status of the control application
+      - name: receipt_at
+        description: Date the control was received
+        data_tests:
+          - not_null
+      - name: document_id
+        description: Identifier of the document being controlled
+        data_tests:
+          - not_null
+      - name: control_score
+        description: Score category assigned to the document
+      - name: issue_at
+        description: Timestamp when the document was issued after control
+        data_tests:
+          - not_null
+      - name: control_status
+        description: "Result of the control: OK, KO, NA or null"
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - 'OK'
+                  - 'KO'
+                  - 'NA'
+              config:
+                severity: warn
+      - name: control_scores
+        description: Detailed control scores category
+      - name: document_face_id
+        description: Identifier of the document face (recto, verso)
+      - name: document_type
+        description: Type of document face or element
+      - name: control_domain
+        description: Domain of the control (kyc, etc.)
+      - name: channel_acquisition_id
+        description: Channel the applicant came from
+      - name: control_identifier
+        description: "Raw identifier of the control, lower case"
+      - name: control_subject
+        description: "Subject of the control: applicant or document"
+      - name: control_name
+        description: "Area where the control is exercised, null when the identifier is unknown"
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - 'alternate_family_name_consistency'
+                  - 'alternate_family_name_detection'
+                  - 'family_name_account_holder_search'
+                  - 'family_name_consistency'
+                  - 'family_name_search'
+                  - 'address_locality_consistency'
+                  - 'address_consistency'
+                  - 'birthdate_mrz_consistency'
+                  - 'personal_id_consistency'
+                  - 'bic_iban_consistency'
+                  - 'date_validation'
+
+  - name: stg_document_creations
+    description: >
+      One row per document creation event. A document can be created several times.
+    config:
+      meta:
+        owner: Fraud Team / dan_leds@document_fraud.com
+    columns:
+      - name: event_id
+        description: Unique identifier of the creation event
+        data_tests:
+          - unique
+          - not_null
+      - name: receipt_at
+        description: Date the document was received
+      - name: issue_at
+        description: Timestamp when the document was issued after processing
+      - name: document_id
+        description: Identifier of the document created
+        data_tests:
+          - not_null
+      - name: channel_acquisition_id
+        description: Acquisition channel where the document was created
+      - name: acquisition_type
+        description: How the document was supplied (file upload or phone scan)
+      - name: document_subtype
+        description: "Full subtype: category, issuing country and year"
+      - name: document_category
+        description: "Document category (id_card, passport, etc.)"
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - 'address_proof'
+                  - 'bank_account_details'
+                  - 'digitalid'
+                  - 'driving_license'
+                  - 'id_card'
+                  - 'open_banking'
+                  - 'passport'
+                  - 'payslip'
+                  - 'residence_permit'
+                  - 'tax_document'
+              config:
+                severity: warn
+      - name: document_issuing_country
+        description: Three-letter code of the issuing country
+      - name: document_issue_year
+        description: Year the document was issued, extracted from the subtype

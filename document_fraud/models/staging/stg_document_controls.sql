@@ -26,15 +26,16 @@ with base as (
         dc.data_documentcontrolsdata_documentfaceids #>> '{0, domain}' as control_domain,
         dc.data_documentcontrolsdata_documentfaceids #>> '{0, organizationId}' as channel_acquisition_id,
         lower(trim(dc.data_documentcontrolsdata_documentcontrols_anonymized #>> '{0, identifier}')) as control_identifier
-    from {{ source('CONTROLS', 'test_technique_ae_document_controlled') }} dc
-    where 1 = 1
-    {% if is_incremental() %}
+    from {{ source('CONTROLS', 'test_technique_ae_document_controlled') }} as dc
+    where
+        1 = 1
+        {% if is_incremental() %}
         -- reload the last days already loaded: late events are added, corrected events are updated
-        and dc.data_eventdate >= (
-            select coalesce(max(receipt_at) - {{ var('late_arrival_days', 3) }}, '-infinity'::date)
-            from {{ this }}
-        )
-    {% endif %}
+            and dc.data_eventdate >= (
+                select coalesce(max(loaded.receipt_at) - {{ var('late_arrival_days', 3) }}, '-infinity'::date)
+                from {{ this }} as loaded
+            )
+        {% endif %}
 )
 
 select
@@ -54,7 +55,6 @@ select
     case
         when position('document' in control_identifier) > 0 then 'document'
         when position('applicant' in control_identifier) > 0 then 'applicant'
-        else null
     end as control_subject,
     case
         when position('alternatefamilynameconsistency' in control_identifier) > 0 then 'alternate_family_name_consistency'
@@ -68,6 +68,5 @@ select
         when position('personalidconsistency' in control_identifier) > 0 then 'personal_id_consistency'
         when position('bicibanconsistency' in control_identifier) > 0 then 'bic_iban_consistency'
         when position('datevalidation' in control_identifier) > 0 then 'date_validation'
-        else null
     end as control_name
 from base

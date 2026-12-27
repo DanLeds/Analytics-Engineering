@@ -12,5 +12,5 @@ select distinct on (document_id)
     document_category,
     document_issuing_country,
     document_issue_year
-from {{ ref('V_STG_DOCUMENTS_CREATED') }}
-order by document_id, issue_at desc, receipt_at desc, event_id desc
+from {{ ref('stg_document_creations') }}
+order by document_id asc, issue_at desc, receipt_at desc, event_id desc

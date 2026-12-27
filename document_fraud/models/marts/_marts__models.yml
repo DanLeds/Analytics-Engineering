@@ -1,0 +1,501 @@
+version: 2
+
+models:
+  - name: fct_document_controls
+    description: >
+      One row per control event, enriched with the most recent creation event of the document.
+    config:
+      meta:
+        owner: Fraud Team / dan_leds@document_fraud.com
+    columns:
+      - name: event_control_id
+        data_type: text
+        description: Identifier of the control event
+        data_tests:
+          - unique
+          - not_null
+      - name: document_id
+        data_type: text
+        description: Identifier of the document
+        data_tests:
+          - not_null
+      - name: event_creation_document_id
+        data_type: text
+        description: Most recent creation event of the document, null when none was received
+      - name: document_receipt_at
+        data_type: date
+        description: Date the document was received
+      - name: document_channel_acquisition_id
+        data_type: text
+        description: Acquisition channel where the document was created
+      - name: acquisition_type
+        data_type: text
+        description: How the document was supplied (file upload or phone scan)
+      - name: document_subtype
+        data_type: text
+        description: "Full subtype: category, issuing country and year"
+      - name: document_category
+        data_type: text
+        description: Document category (id_card, passport, etc.)
+      - name: document_issuing_country
+        data_type: text
+        description: Three-letter code of the issuing country
+      - name: document_issue_year
+        data_type: text
+        description: Year the document was issued
+      - name: control_applied_status
+        data_type: text
+        description: Overall status of the control application
+      - name: control_receipt_at
+        data_type: date
+        description: Date the control was received
+      - name: control_issue_at
+        data_type: timestamp
+        description: Timestamp when the document was issued after control
+      - name: control_score
+        data_type: text
+        description: Score category assigned to the document
+      - name: control_status
+        data_type: text
+        description: "Result of the control: OK, KO, NA or null"
+      - name: document_face_id
+        data_type: text
+        description: Identifier of the document face (recto, verso)
+      - name: document_type
+        data_type: text
+        description: Type of document face or element
+      - name: control_domain
+        data_type: text
+        description: Domain of the control (kyc, etc.)
+      - name: control_channel_acquisition_id
+        data_type: text
+        description: Channel the applicant came from
+      - name: control_subject
+        data_type: text
+        description: "Subject of the control: applicant or document"
+      - name: control_name
+        data_type: text
+        description: Area where the control is exercised
+
+  - name: fct_control_scores
+    description: >
+      Documents by control score and status, recalculated every night over the lookback period.
+      Use fct_control_scores_summary for one row per score.
+    config:
+      meta:
+        owner: Fraud Team / dan_leds@document_fraud.com
+    columns:
+      - name: control_score
+        data_type: text
+        description: "Score category, 'controlna' when missing"
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - 'advanced'
+                  - 'ADVANCEDPF'
+                  - 'efficient'
+                  - 'EFFICIENTPF'
+                  - 'EFFICIENTPLUS'
+                  - 'jdiEfficientPlus'
+                  - 'standard'
+                  - 'STANDARDPF'
+                  - 'STANDARDPLUS'
+                  - 'controlna'
+              config:
+                severity: warn
+      - name: control_status
+        data_type: text
+        description: "Status of the documents: OK, KO, NA or null"
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - 'OK'
+                  - 'KO'
+                  - 'NA'
+              config:
+                severity: warn
+      - name: document_count
+        data_type: bigint
+        description: Documents with this score and status
+        data_tests:
+          - not_null
+      - name: total_documents
+        data_type: bigint
+        description: Documents with this score, all statuses together
+        data_tests:
+          - not_null
+      - name: percentage
+        data_type: numeric(5,2)
+        description: Share of this status within the score
+        data_tests:
+          - not_null
+      - name: first_issue_date
+        data_type: date
+        description: First control date in the group
+      - name: last_issue_date
+        data_type: date
+        description: Last control date in the group
+      - name: days_span
+        data_type: integer
+        description: Days between the first and last control
+      - name: unique_categories
+        data_type: bigint
+        description: Distinct document categories
+      - name: unique_countries
+        data_type: bigint
+        description: Distinct issuing countries
+      - name: unique_control_names
+        data_type: bigint
+        description: Distinct controls applied to these documents
+      - name: unique_channels
+        data_type: bigint
+        description: Distinct acquisition channels
+      - name: metrics_json
+        data_type: jsonb
+        description: The same metrics in JSON format
+      - name: created_at
+        data_type: timestamp
+        description: UTC timestamp of the calculation
+        data_tests:
+          - not_null
+      - name: snapshot_date
+        data_type: date
+        description: Day of the calculation
+        data_tests:
+          - not_null
+      - name: unique_key
+        data_type: text
+        description: MD5 hash of score, status and snapshot date
+        data_tests:
+          - unique
+          - not_null
+
+  - name: fct_control_scores_history
+    description: >
+      One frozen snapshot of fct_control_scores per day. Running again the same day replaces
+      that day only. Never dropped by --full-refresh.
+    config:
+      meta:
+        owner: Fraud Team / dan_leds@document_fraud.com
+    columns:
+      - name: control_score
+        data_type: text
+        description: "Score category, 'controlna' when missing"
+        data_tests:
+          - not_null
+      - name: control_status
+        data_type: text
+        description: "Status of the documents: OK, KO, NA, or the text NULL when missing"
+        data_tests:
+          - not_null
+      - name: document_count
+        data_type: bigint
+        description: Documents with this score and status
+        data_tests:
+          - not_null
+      - name: total_documents
+        data_type: bigint
+        description: Documents with this score, all statuses together
+        data_tests:
+          - not_null
+      - name: percentage
+        data_type: numeric(5,2)
+        description: Share of this status within the score
+        data_tests:
+          - not_null
+      - name: first_issue_date
+        data_type: date
+        description: First control date in the group
+      - name: last_issue_date
+        data_type: date
+        description: Last control date in the group
+      - name: days_span
+        data_type: integer
+        description: Days between the first and last control
+      - name: unique_categories
+        data_type: bigint
+        description: Distinct document categories
+      - name: unique_countries
+        data_type: bigint
+        description: Distinct issuing countries
+      - name: unique_control_names
+        data_type: bigint
+        description: Distinct controls applied to these documents
+      - name: unique_channels
+        data_type: bigint
+        description: Distinct acquisition channels
+      - name: metrics_json
+        data_type: jsonb
+        description: The same metrics in JSON format
+      - name: created_at
+        data_type: timestamp
+        description: UTC timestamp of the calculation
+        data_tests:
+          - not_null
+      - name: snapshot_date
+        data_type: date
+        description: Day of the calculation
+        data_tests:
+          - not_null
+      - name: unique_key
+        data_type: text
+        description: MD5 hash of score, status and snapshot date
+        data_tests:
+          - unique
+          - not_null
+
+  - name: fct_control_scores_summary
+    description: >
+      Documents by control score, one row per score with one column per status.
+    config:
+      meta:
+        owner: Fraud Team / dan_leds@document_fraud.com
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "total_documents = count_ok + count_ko + count_na + count_null"
+          config:
+            severity: warn
+    columns:
+      - name: control_score
+        data_type: text
+        description: "Score category, 'controlna' when missing"
+        data_tests:
+          - unique
+          - not_null
+      - name: total_documents
+        data_type: bigint
+        description: Documents with this score
+        data_tests:
+          - not_null
+      - name: count_ok
+        data_type: bigint
+        description: Documents with OK status
+      - name: perc_ok
+        data_type: numeric(5,2)
+        description: Percentage of documents counted in count_ok
+      - name: count_ko
+        data_type: bigint
+        description: Documents with at least one KO
+      - name: perc_ko
+        data_type: numeric(5,2)
+        description: Percentage of documents counted in count_ko
+      - name: count_na
+        data_type: bigint
+        description: Documents with NA status
+      - name: perc_na
+        data_type: numeric(5,2)
+        description: Percentage of documents counted in count_na
+      - name: count_null
+        data_type: bigint
+        description: Documents without status
+      - name: perc_null
+        data_type: numeric(5,2)
+        description: Percentage of documents counted in count_null
+      - name: first_issue_date
+        data_type: date
+        description: First control date
+      - name: last_issue_date
+        data_type: date
+        description: Last control date
+      - name: days_span
+        data_type: integer
+        description: Days between the first and last control
+      - name: unique_categories
+        data_type: bigint
+        description: Distinct document categories
+      - name: unique_countries
+        data_type: bigint
+        description: Distinct issuing countries
+      - name: metrics_json
+        data_type: jsonb
+        description: The same metrics in JSON format
+      - name: created_at
+        data_type: timestamp
+        description: UTC timestamp of the calculation
+      - name: snapshot_date
+        data_type: date
+        description: Day of the calculation
+
+  - name: fct_control_results_by_dimension
+    description: >
+      Documents by status for five dimensions taken one at a time: control name, channel,
+      document category, issuing country and issue year. Do not add up different dimensions.
+    config:
+      meta:
+        owner: Fraud Team / dan_leds@document_fraud.com
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "count_document = count_ok + count_ko + count_na + count_null"
+          config:
+            severity: warn
+    columns:
+      - name: dimension_name
+        data_type: text
+        description: Name of the dimension
+        data_tests:
+          - not_null
+      - name: dimension_value
+        data_type: text
+        description: "Value of the dimension, 'unknown' or 'client na' when missing"
+        data_tests:
+          - not_null
+      - name: count_document
+        data_type: bigint
+        description: Documents for this value
+        data_tests:
+          - not_null
+      - name: count_ok
+        data_type: bigint
+        description: Documents with OK status
+      - name: perc_ok
+        data_type: numeric(5,2)
+        description: Percentage of documents counted in count_ok
+      - name: count_ko
+        data_type: bigint
+        description: Documents with at least one KO
+      - name: perc_ko
+        data_type: numeric(5,2)
+        description: Percentage of documents counted in count_ko
+      - name: count_na
+        data_type: bigint
+        description: Documents with NA status
+      - name: perc_na
+        data_type: numeric(5,2)
+        description: Percentage of documents counted in count_na
+      - name: count_null
+        data_type: bigint
+        description: Documents without status
+      - name: perc_null
+        data_type: numeric(5,2)
+        description: Percentage of documents counted in count_null
+      - name: unique_key
+        data_type: text
+        description: MD5 hash of dimension name and value
+        data_tests:
+          - unique
+          - not_null
+
+  - name: fct_control_results_monthly
+    description: >
+      Documents by month, channel, document category and control, in long format.
+      Combinations without any control have no row.
+    config:
+      meta:
+        owner: Fraud Team / dan_leds@document_fraud.com
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "count_document = count_ok + count_ko + count_na + count_null"
+          config:
+            severity: warn
+    columns:
+      - name: issue_month
+        data_type: date
+        description: First day of the month of the control
+        data_tests:
+          - not_null
+      - name: channel_acquisition_id
+        data_type: text
+        description: "Acquisition channel, 'client na' when missing"
+        data_tests:
+          - not_null
+      - name: document_category
+        data_type: text
+        description: "Document category, 'unknown' when missing"
+        data_tests:
+          - not_null
+      - name: control_name
+        data_type: text
+        description: "Control, 'unknown' when its identifier is not recognised"
+        data_tests:
+          - not_null
+      - name: count_document
+        data_type: bigint
+        description: Documents controlled
+        data_tests:
+          - not_null
+      - name: count_ok
+        data_type: bigint
+        description: Documents with OK status
+      - name: count_ko
+        data_type: bigint
+        description: Documents with at least one KO
+      - name: count_na
+        data_type: bigint
+        description: Documents with NA status
+      - name: count_null
+        data_type: bigint
+        description: Documents without status
+      - name: unique_key
+        data_type: text
+        description: MD5 hash of month, channel, category and control
+        data_tests:
+          - unique
+          - not_null
+
+  - name: fct_control_score_trends
+    description: >
+      Documents by month and control score over the last 12 months, compared with the previous month.
+    config:
+      meta:
+        owner: Fraud Team / dan_leds@document_fraud.com
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "count_document = count_ok + count_ko + count_na + count_null"
+          config:
+            severity: warn
+    columns:
+      - name: issue_month
+        data_type: date
+        description: First day of the month of the control
+        data_tests:
+          - not_null
+      - name: control_score
+        data_type: text
+        description: "Score category, 'controlna' when missing"
+        data_tests:
+          - not_null
+      - name: count_document
+        data_type: bigint
+        description: Documents controlled
+        data_tests:
+          - not_null
+      - name: count_ok
+        data_type: bigint
+        description: Documents with OK status
+      - name: count_ko
+        data_type: bigint
+        description: Documents with at least one KO
+      - name: count_na
+        data_type: bigint
+        description: Documents with NA status
+      - name: count_null
+        data_type: bigint
+        description: Documents without status
+      - name: perc_ok
+        data_type: numeric(5,2)
+        description: Percentage of documents counted in count_ok
+      - name: perc_ko
+        data_type: numeric(5,2)
+        description: Percentage of documents counted in count_ko
+      - name: prev_month_count
+        data_type: bigint
+        description: Documents controlled the previous month
+      - name: mom_change
+        data_type: bigint
+        description: Month-over-month change
+      - name: mom_growth_pct
+        data_type: numeric(12,2)
+        description: Month-over-month growth in percent
+      - name: unique_key
+        data_type: text
+        description: MD5 hash of month and score
+        data_tests:
+          - unique
+          - not_null

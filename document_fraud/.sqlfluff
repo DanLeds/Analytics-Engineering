@@ -2,9 +2,8 @@
 dialect = postgres
 templater = dbt
 max_line_length = 0
-# Only rules that point to a likely bug. Syntax errors are always reported.
-# Style rules (layout, capitalisation, aliasing) wait for the model renaming.
-rules = AM01, AM02, AM04, AM05, AM07, AM08, AL04, AL08, CV05, RF01, ST03, ST10, ST11
+# ST06 would reorder columns, against the logical order used in the marts
+exclude_rules = ST06
 
 [sqlfluff:templater:dbt]
 project_dir = .
