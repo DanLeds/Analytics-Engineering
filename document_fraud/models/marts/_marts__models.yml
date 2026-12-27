@@ -440,7 +440,8 @@ models:
 
   - name: fct_control_score_trends
     description: >
-      Documents by month and control score over the last 12 months, compared with the previous month.
+      Documents by month and control score over the last 12 full months and the current one,
+      compared with the previous month. The current month is partial until it ends.
     config:
       meta:
         owner: Fraud Team / dan_leds@document_fraud.com

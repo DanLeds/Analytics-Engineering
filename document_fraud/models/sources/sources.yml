@@ -4,22 +4,23 @@ sources:
   - name: CONTROLS
     description: Source table containing document control events from the fraud detection system
     schema: public
-    freshness:
-      warn_after: {count: 24, period: hour}
-      error_after: {count: 48, period: hour}
-    loaded_at_field: time
+    config:
+      freshness:
+        warn_after: {count: 24, period: hour}
+        error_after: {count: 48, period: hour}
+      loaded_at_field: time
     tables:
       - name: test_technique_ae_document_controlled
         description: Raw events of document controls applied by the verification system
         columns:
           - name: id
             description: Unique identifier for each control event
-            tests:
+            data_tests:
               - unique
               - not_null
           - name: doc_id
             description: Document identifier being controlled
-            tests:
+            data_tests:
               - not_null
           - name: data_documentcontrolsdata_documentcontrols_anonymized
             description: JSONB containing anonymized control details and status
@@ -29,34 +30,35 @@ sources:
             description: Overall status of the control application
           - name: data_eventdate
             description: Date when the control event occurred
-            tests:
+            data_tests:
               - not_null
           - name: data_score
             description: Control score category assigned to the document
           - name: time
             description: Timestamp when the record was created
-            tests:
+            data_tests:
               - not_null
 
   - name: CREATION
     description: Source table containing document creation events
     schema: public
-    freshness:
-      warn_after: {count: 24, period: hour}
-      error_after: {count: 48, period: hour}
-    loaded_at_field: time
+    config:
+      freshness:
+        warn_after: {count: 24, period: hour}
+        error_after: {count: 48, period: hour}
+      loaded_at_field: time
     tables:
       - name: test_technique_ae_document_created
         description: Raw events of document creations in the system
         columns:
           - name: id
             description: Unique identifier for each creation event
-            tests:
+            data_tests:
               - unique
               - not_null
           - name: data_id_id
             description: Document identifier
-            tests:
+            data_tests:
               - not_null
           - name: data_acquisitionid_organizationid
             description: Organization/channel through which the document was acquired
@@ -66,9 +68,9 @@ sources:
             description: Document type/category
           - name: data_eventdate
             description: Date when the document was created
-            tests:
+            data_tests:
               - not_null
           - name: time
             description: Timestamp when the record was created
-            tests:
+            data_tests:
               - not_null

@@ -9,7 +9,8 @@ with controls as (
         date_trunc('month', control_issue_at)::date as issue_month,
         coalesce(control_score, 'controlna') as control_score
     from {{ ref('int_document_controls_enriched') }}
-    where control_issue_at >= current_date - interval '12 months'
+    -- start on the first day of a month: a partial first month would distort the growth of the second
+    where control_issue_at >= date_trunc('month', current_date) - interval '12 months'
 ),
 
 with_status as (

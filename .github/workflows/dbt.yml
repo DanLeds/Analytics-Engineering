@@ -61,3 +61,31 @@ jobs:
         run: dbt build --select package:dbt_project_evaluator
         env:
           DBT_PROJECT_EVALUATOR: "True"
+
+  # Keeps the project readable by dbt v2. Does not block a pull request.
+  # Parse only: on Postgres, "dbt build" still crashes in the experimental v2 adapter.
+  # https://github.com/dbt-labs/dbt/issues/13123
+  v2-readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    env:
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+      DBT_ALLOW_EXPERIMENTAL_ADAPTERS: "true"
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Install dbt v2
+        run: pip install -r ../requirements-v2.txt
+
+      - name: Install dbt packages
+        run: dbt deps
+
+      - name: Parse the project with dbt v2
+        run: dbt parse
