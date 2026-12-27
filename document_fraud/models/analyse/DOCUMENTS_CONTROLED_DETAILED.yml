@@ -2,15 +2,16 @@ version: 2
 models:
 
 - name: DOCUMENTS_CONTROLED_DETAILED
-  description: This model is the join of tables DOCUMENTS_CREATED and DOCUMENTS_CONTROLED. 
+  description: >
+    One row per control event, enriched with the most recent creation event of the document.
   meta:
     owner: Fraud Team / dan_leds@document_fraud.com 
   tests:  
   - unique:  
-      column_name: event_creation_document_id
+      column_name: unique_key
   columns:
     - name: event_creation_document_id
-      description: the unique id of the event of the document creation
+      description: the id of the most recent creation event of the document (repeated when a document has several controls)
     - name: document_id
       description: The unique id of the document created
       tests:
@@ -57,3 +58,7 @@ models:
       description: the control is exercised over the applicant or the document
     - name: control_name
       description: the specific area where the control is exercised
+    - name: unique_key
+      description: MD5 hash of the control event, document and control timestamp
+      tests:
+        - not_null

@@ -1,5 +1,5 @@
 {% macro calculate_percentage(numerator, denominator, precision=2) %}
-    round(100.0 * {{ numerator }} / greatest({{ denominator }}, 1), {{ precision }})
+    round(100.0 * ({{ numerator }}) / greatest(({{ denominator }}), 1), {{ precision }})
 {% endmacro %}
 
 {% macro calculate_status_counts(source_alias, document_id_col='document_id', status_col='control_status') %}

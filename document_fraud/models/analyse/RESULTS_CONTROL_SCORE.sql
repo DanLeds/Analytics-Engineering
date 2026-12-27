@@ -5,13 +5,13 @@
     indexes=[
         {'columns': ['control_score'], 'type': 'btree'},
         {'columns': ['last_issue_date'], 'type': 'brin'},
-        {'columns': ['snapshot_date'], 'type': 'brin'}
+        {'columns': ['snapshot_date'], 'type': 'brin'},
+        {'columns': ['metrics_json'], 'type': 'gin'}
     ],
     post_hook=[
         "ANALYZE {{ this }}",
         "ALTER TABLE {{ this }} SET (autovacuum_vacuum_scale_factor = 0.1)",
-        "ALTER TABLE {{ this }} SET (fillfactor = 90)",
-        "CREATE INDEX IF NOT EXISTS idx_{{ this.name }}_metrics_json ON {{ this }} USING GIN (metrics_json)"
+        "ALTER TABLE {{ this }} SET (fillfactor = 90)"
     ]
 ) }}
 
@@ -28,7 +28,7 @@ with base as (
         cr.document_issuing_country,
         cr.document_issue_year
     from {{ ref('V_STG_DOCUMENTS_CONTROLLED') }} co
-    left join {{ ref('V_STG_DOCUMENTS_CREATED') }} cr
+    left join {{ ref('V_STG_DOCUMENTS_CREATED_LATEST') }} cr
         using (document_id)
     where {{ lookback_filter('co.issue_at') }}
     order by co.document_id, co.control_score, co.issue_at desc

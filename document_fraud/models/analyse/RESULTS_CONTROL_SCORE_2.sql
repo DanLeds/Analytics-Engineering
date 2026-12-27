@@ -29,7 +29,7 @@ with base as (
         cr.document_issuing_country,
         cr.document_issue_year
     from {{ ref('V_STG_DOCUMENTS_CONTROLLED') }} co
-    left join {{ ref('V_STG_DOCUMENTS_CREATED') }} cr
+    left join {{ ref('V_STG_DOCUMENTS_CREATED_LATEST') }} cr
         using (document_id)
     where co.issue_at::date >= current_date - interval '{{ var("lookback_days", 730) }} days'
     order by co.document_id, co.control_score, co.issue_at desc

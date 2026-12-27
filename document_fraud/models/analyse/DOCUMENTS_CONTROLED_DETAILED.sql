@@ -35,11 +35,15 @@ with fusion as (
         co.control_subject,
         co.control_name
     from {{ ref('V_STG_DOCUMENTS_CONTROLLED') }} co
-    left join {{ ref('V_STG_DOCUMENTS_CREATED') }} cr
+    left join {{ ref('V_STG_DOCUMENTS_CREATED_LATEST') }} cr
         using (document_id)
     where 1 = 1
     {% if is_incremental() %}
-        and co.issue_at > (select max(control_controled_issue_at) from {{ this }})
+        -- same cut-off as V_STG_DOCUMENTS_CONTROLLED: the last loaded day is reprocessed, delete+insert avoids duplicates
+        and co.receipt_at >= (
+            select coalesce(max(control_receipt_at), current_date - {{ var('lookback_days', 730) }})
+            from {{ this }}
+        )
     {% else %}
         and {{ lookback_filter('co.issue_at') }}
     {% endif %}

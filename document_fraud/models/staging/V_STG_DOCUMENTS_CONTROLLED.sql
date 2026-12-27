@@ -28,7 +28,8 @@ with base as (
     from {{ source('CONTROLS', 'test_technique_ae_document_controlled') }} dc
     where 1 = 1
     {% if is_incremental() %}
-        and dc.data_eventdate > (select max(receipt_at) from {{ this }})
+        -- data_eventdate is a date: reload the last loaded day so that events received later that day are kept
+        and dc.data_eventdate >= (select coalesce(max(receipt_at), '-infinity'::date) from {{ this }})
     {% endif %}
 )
 

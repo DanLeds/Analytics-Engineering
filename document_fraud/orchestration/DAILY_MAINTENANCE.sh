@@ -35,7 +35,7 @@ log_info "Project directory: $PROJECT_DIR"
 log_info "Log file: $LOG_FILE"
 
 log_info "Step 1/4: Running nightly models..."
-if dbt run --select tag:nightly_1 2>&1 | tee -a "$LOG_FILE"; then
+if dbt run --select +tag:nightly_1 2>&1 | tee -a "$LOG_FILE"; then
     log_success "Models executed successfully"
 else
     log_error "Model execution failed"
@@ -67,7 +67,7 @@ else
 fi
 
 log_info "Step 5/5: Running data quality tests..."
-if dbt test --select tag:nightly_1 2>&1 | tee -a "$LOG_FILE"; then
+if dbt test --select +tag:nightly_1 --exclude-resource-type unit_test 2>&1 | tee -a "$LOG_FILE"; then
     log_success "All tests passed"
 else
     log_error "Some tests failed - check log for details"
