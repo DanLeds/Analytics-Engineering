@@ -4,14 +4,14 @@
 
 {#
   The one definition of a document status when several controls apply:
-  one KO makes the document KO, otherwise the most recent control decides.
+  one KO makes the document KO, otherwise the most recent control decides, the last one listed within an event.
 #}
 {% macro document_status(partition_by) %}
     case
         when bool_or(control_status = 'KO') over (partition by {{ partition_by }}) then 'KO'
         else first_value(control_status) over (
             partition by {{ partition_by }}
-            order by control_issue_at desc, event_control_id desc
+            order by control_issue_at desc, event_control_id desc, control_position desc
         )
     end
 {% endmacro %}

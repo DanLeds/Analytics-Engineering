@@ -22,6 +22,11 @@ BEGIN
     SET applied_status = 'CORRECTED', recorded_at = recorded_at + interval '1 minute'
     WHERE id = 'control_400_2';
 
+    -- one event already loaded loses its second control, a KO
+    UPDATE public.raw_document_controls
+    SET controls = controls - 1
+    WHERE id = 'control_1200_1';
+
     UPDATE analytics.fct_control_scores_history
     SET snapshot_date = snapshot_date - 1, unique_key = unique_key || '_yesterday';
 END $$;

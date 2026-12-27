@@ -3,6 +3,7 @@
 with controls as (
     select
         event_control_id,
+        control_position,
         document_id,
         control_status,
         control_issue_at,

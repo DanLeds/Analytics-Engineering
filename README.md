@@ -31,6 +31,7 @@ flowchart LR
 | Choice | Why |
 |---|---|
 | One KO makes the document KO, otherwise the most recent control decides | A later OK must not hide a failed control. The rule lives in one macro, `document_status` |
+| One row per control, whatever the number of controls in an event | A KO listed in second position counts as much as the first |
 | Incremental load that reloads the last 3 days | Late and corrected events are picked up without reading everything again |
 | Daily snapshot protected from `--full-refresh` | History cannot be rebuilt from the sources |
 | Contracts on every mart | A renamed or retyped column fails the build, not the dashboard |
@@ -52,7 +53,7 @@ dbt build
 Query a metric, by any dimension:
 
 ```bash
-mf query --metrics controlled_documents,ko_rate --group-by control_event__control_score
+mf query --metrics controlled_documents,ko_rate --group-by control__control_score
 ```
 
 `docker compose down -v` resets the database.

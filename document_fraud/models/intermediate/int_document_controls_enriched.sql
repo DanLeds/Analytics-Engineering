@@ -1,6 +1,8 @@
--- One row per control event, with the attributes of the document it applies to
+-- One row per control, with the attributes of the document it applies to
 select
+    controls.control_id,
     controls.event_id as event_control_id,
+    controls.control_position,
     controls.document_id,
     controls.control_applied_status,
     controls.receipt_at as control_receipt_at,

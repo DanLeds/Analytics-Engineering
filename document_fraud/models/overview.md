@@ -7,7 +7,7 @@ All data is synthetic: no real person, document or client.
 
 **Where to start**
 
-- `fct_document_controls`: one row per control event, the most detailed table
+- `fct_document_controls`: one row per control, the most detailed table
 - `fct_control_scores_summary`: one row per control score, with OK, KO and NA rates
 - `fct_control_results_monthly`: results by month, channel, document category and control
 - `fct_control_scores_history`: one frozen snapshot per day

@@ -3,7 +3,7 @@ version: 2
 models:
   - name: fct_document_controls
     description: >
-      One row per control event, enriched with the most recent creation event of the document.
+      One row per control, enriched with the most recent creation event of the document.
     config:
       meta:
         owner: Fraud Team
@@ -11,15 +11,23 @@ models:
       enabled: true
     agg_time_dimension: control_issue_at
     columns:
-      - name: event_control_id
+      - name: control_id
         data_type: text
-        description: Identifier of the control event
+        description: Identifier of the control
         entity:
           type: primary
-          name: control_event
+          name: control
         data_tests:
           - unique
           - not_null
+      - name: event_control_id
+        data_type: text
+        description: Identifier of the control event, which lists one or more controls
+        data_tests:
+          - not_null
+      - name: control_position
+        data_type: bigint
+        description: Position of the control in its event, from 1. 0 when the event lists no control
       - name: document_id
         data_type: text
         description: Identifier of the document
@@ -109,9 +117,9 @@ models:
     metrics:
       - name: control_events
         label: Control events
-        description: Number of control events
+        description: Number of control events. An event lists one or more controls
         type: simple
-        agg: count
+        agg: count_distinct
         expr: event_control_id
       - name: controlled_documents
         label: Controlled documents
