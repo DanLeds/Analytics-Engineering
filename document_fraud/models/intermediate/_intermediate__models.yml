@@ -6,7 +6,7 @@ models:
       One row per document: its most recent creation event.
     config:
       meta:
-        owner: Fraud Team / dan_leds@document_fraud.com
+        owner: Fraud Team
     columns:
       - name: document_id
         description: Identifier of the document
@@ -22,7 +22,7 @@ models:
       The only join between controls and creations: every mart reads this model or one built on it.
     config:
       meta:
-        owner: Fraud Team / dan_leds@document_fraud.com
+        owner: Fraud Team
     columns:
       - name: event_control_id
         description: Identifier of the control event
@@ -78,7 +78,7 @@ models:
       for that control score. One KO makes the document KO, otherwise the most recent control decides.
     config:
       meta:
-        owner: Fraud Team / dan_leds@document_fraud.com
+        owner: Fraud Team
     columns:
       - name: event_control_id
         description: Identifier of the control event

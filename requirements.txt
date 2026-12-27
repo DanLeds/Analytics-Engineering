@@ -1,5 +1,6 @@
 # Same versions locally and in CI
 dbt-core==1.12.8
 dbt-postgres==1.11.0
+dbt-metricflow[dbt-postgres]==0.16.0
 sqlfluff==4.6.1
 sqlfluff-templater-dbt==4.6.1

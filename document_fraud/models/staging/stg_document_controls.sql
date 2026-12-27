@@ -14,24 +14,24 @@
 with base as (
     select
         dc.id as event_id,
-        dc.data_documentcontrolsdata_status as control_applied_status,
-        dc.data_eventdate as receipt_at,
-        dc.doc_id as document_id,
-        dc.data_score as control_score,
-        dc.time as issue_at,
-        dc.data_documentcontrolsdata_documentcontrols_anonymized #>> '{0, status}' as control_status,
-        dc.data_documentcontrolsdata_documentcontrols_anonymized #>> '{0, scores}' as control_scores,
-        dc.data_documentcontrolsdata_documentfaceids #>> '{0, id}' as document_face_id,
-        dc.data_documentcontrolsdata_documentfaceids #>> '{0, type}' as document_type,
-        dc.data_documentcontrolsdata_documentfaceids #>> '{0, domain}' as control_domain,
-        dc.data_documentcontrolsdata_documentfaceids #>> '{0, organizationId}' as channel_acquisition_id,
-        lower(trim(dc.data_documentcontrolsdata_documentcontrols_anonymized #>> '{0, identifier}')) as control_identifier
-    from {{ source('CONTROLS', 'test_technique_ae_document_controlled') }} as dc
+        dc.applied_status as control_applied_status,
+        dc.event_date as receipt_at,
+        dc.document_id,
+        dc.score_category as control_score,
+        dc.recorded_at as issue_at,
+        dc.controls #>> '{0, status}' as control_status,
+        dc.controls #>> '{0, scores}' as control_scores,
+        dc.document_faces #>> '{0, id}' as document_face_id,
+        dc.document_faces #>> '{0, type}' as document_type,
+        dc.document_faces #>> '{0, domain}' as control_domain,
+        dc.document_faces #>> '{0, channel_id}' as channel_acquisition_id,
+        lower(trim(dc.controls #>> '{0, identifier}')) as control_identifier
+    from {{ source('CONTROLS', 'raw_document_controls') }} as dc
     where
         1 = 1
         {% if is_incremental() %}
         -- reload the last days already loaded: late events are added, corrected events are updated
-            and dc.data_eventdate >= (
+            and dc.event_date >= (
                 select coalesce(max(loaded.receipt_at) - {{ var('late_arrival_days', 3) }}, '-infinity'::date)
                 from {{ this }} as loaded
             )

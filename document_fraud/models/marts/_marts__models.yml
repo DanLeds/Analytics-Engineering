@@ -6,17 +6,26 @@ models:
       One row per control event, enriched with the most recent creation event of the document.
     config:
       meta:
-        owner: Fraud Team / dan_leds@document_fraud.com
+        owner: Fraud Team
+    semantic_model:
+      enabled: true
+    agg_time_dimension: control_issue_at
     columns:
       - name: event_control_id
         data_type: text
         description: Identifier of the control event
+        entity:
+          type: primary
+          name: control_event
         data_tests:
           - unique
           - not_null
       - name: document_id
         data_type: text
         description: Identifier of the document
+        entity:
+          type: foreign
+          name: document
         data_tests:
           - not_null
       - name: event_creation_document_id
@@ -31,18 +40,26 @@ models:
       - name: acquisition_type
         data_type: text
         description: How the document was supplied (file upload or phone scan)
+        dimension:
+          type: categorical
       - name: document_subtype
         data_type: text
         description: "Full subtype: category, issuing country and year"
       - name: document_category
         data_type: text
         description: Document category (id_card, passport, etc.)
+        dimension:
+          type: categorical
       - name: document_issuing_country
         data_type: text
         description: Three-letter code of the issuing country
+        dimension:
+          type: categorical
       - name: document_issue_year
         data_type: text
         description: Year the document was issued
+        dimension:
+          type: categorical
       - name: control_applied_status
         data_type: text
         description: Overall status of the control application
@@ -52,12 +69,19 @@ models:
       - name: control_issue_at
         data_type: timestamp
         description: Timestamp when the document was issued after control
+        granularity: day
+        dimension:
+          type: time
       - name: control_score
         data_type: text
         description: Score category assigned to the document
+        dimension:
+          type: categorical
       - name: control_status
         data_type: text
         description: "Result of the control: OK, KO, NA or null"
+        dimension:
+          type: categorical
       - name: document_face_id
         data_type: text
         description: Identifier of the document face (recto, verso)
@@ -70,12 +94,37 @@ models:
       - name: control_channel_acquisition_id
         data_type: text
         description: Channel the applicant came from
+        dimension:
+          type: categorical
       - name: control_subject
         data_type: text
         description: "Subject of the control: applicant or document"
+        dimension:
+          type: categorical
       - name: control_name
         data_type: text
         description: Area where the control is exercised
+        dimension:
+          type: categorical
+    metrics:
+      - name: control_events
+        label: Control events
+        description: Number of control events
+        type: simple
+        agg: count
+        expr: event_control_id
+      - name: controlled_documents
+        label: Controlled documents
+        description: Distinct documents with at least one control
+        type: simple
+        agg: count_distinct
+        expr: document_id
+      - name: ko_documents
+        label: KO documents
+        description: Distinct documents with at least one KO control, the same rule as the document_status macro
+        type: simple
+        agg: count_distinct
+        expr: case when control_status = 'KO' then document_id end
 
   - name: fct_control_scores
     description: >
@@ -83,7 +132,7 @@ models:
       Use fct_control_scores_summary for one row per score.
     config:
       meta:
-        owner: Fraud Team / dan_leds@document_fraud.com
+        owner: Fraud Team
     columns:
       - name: control_score
         data_type: text
@@ -93,15 +142,12 @@ models:
           - accepted_values:
               arguments:
                 values:
-                  - 'advanced'
-                  - 'ADVANCEDPF'
-                  - 'efficient'
-                  - 'EFFICIENTPF'
-                  - 'EFFICIENTPLUS'
-                  - 'jdiEfficientPlus'
                   - 'standard'
-                  - 'STANDARDPF'
-                  - 'STANDARDPLUS'
+                  - 'standard_plus'
+                  - 'enhanced'
+                  - 'enhanced_plus'
+                  - 'advanced'
+                  - 'advanced_plus'
                   - 'controlna'
               config:
                 severity: warn
@@ -179,7 +225,7 @@ models:
       that day only. Never dropped by --full-refresh.
     config:
       meta:
-        owner: Fraud Team / dan_leds@document_fraud.com
+        owner: Fraud Team
     columns:
       - name: control_score
         data_type: text
@@ -252,7 +298,7 @@ models:
       Documents by control score, one row per score with one column per status.
     config:
       meta:
-        owner: Fraud Team / dan_leds@document_fraud.com
+        owner: Fraud Team
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:
@@ -326,7 +372,7 @@ models:
       document category, issuing country and issue year. Do not add up different dimensions.
     config:
       meta:
-        owner: Fraud Team / dan_leds@document_fraud.com
+        owner: Fraud Team
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:
@@ -386,7 +432,7 @@ models:
       Combinations without any control have no row.
     config:
       meta:
-        owner: Fraud Team / dan_leds@document_fraud.com
+        owner: Fraud Team
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:
@@ -444,7 +490,7 @@ models:
       compared with the previous month. The current month is partial until it ends.
     config:
       meta:
-        owner: Fraud Team / dan_leds@document_fraud.com
+        owner: Fraud Team
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:
@@ -500,3 +546,29 @@ models:
         data_tests:
           - unique
           - not_null
+
+  - name: dim_dates
+    description: >
+      One row per day over the lookback period. Time spine of the semantic layer.
+    config:
+      meta:
+        owner: Fraud Team
+    time_spine:
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        data_type: date
+        description: Calendar day
+        granularity: day
+        data_tests:
+          - unique
+          - not_null
+
+# Kept out of the model: dbt 1.12 duplicates a ratio metric nested in a model when this file changes
+metrics:
+  - name: ko_rate
+    label: KO rate
+    description: Share of controlled documents with at least one KO control, between 0 and 1
+    type: ratio
+    numerator: ko_documents
+    denominator: controlled_documents

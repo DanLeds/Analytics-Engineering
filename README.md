@@ -1,51 +1,40 @@
-# Analytics Engineering
+# Analytics Engineering: document fraud
 
-*Real-world data modeling for analytics & ML.*
+[![DBT](https://github.com/DanLeds/Analytics-Engineering/actions/workflows/dbt.yml/badge.svg)](https://github.com/DanLeds/Analytics-Engineering/actions/workflows/dbt.yml)
 
-Messy data in.  
-Reliable models out.
+A dbt project on Postgres that turns raw document control events into tested, documented tables for fraud analysis.
 
----
+**[Browse the documentation and lineage](https://danleds.github.io/Analytics-Engineering/)**
 
-## What this repo is about
+All data in this repository is synthetic: no real person, document or client.
 
-- Transforming raw operational data into usable models
-- Enforcing business logic at the data layer
-- Enabling analytics, monitoring, and ML in production
+## The question it answers
 
-No toy datasets.  
-No Kaggle assumptions.
+When someone subscribes to a service, their documents go through automatic controls (dates, addresses, names, bank details).
+Which documents fail, on which control, through which channel, and is it getting worse?
 
----
+## How it is built
 
-## Use case
+```mermaid
+flowchart LR
+    creations[(raw_document_creations)] --> stg_document_creations --> int_document_creations_latest --> int_document_controls_enriched
+    controls[(raw_document_controls)] --> stg_document_controls --> int_document_controls_enriched
+    int_document_controls_enriched --> fct_document_controls
+    int_document_controls_enriched --> fct_control_results_monthly
+    int_document_controls_enriched --> fct_control_results_by_dimension
+    int_document_controls_enriched --> fct_control_score_trends
+    int_document_controls_enriched --> int_document_controls_scored
+    int_document_controls_scored --> fct_control_scores
+    int_document_controls_scored --> fct_control_scores_summary --> fct_control_scores_history
+```
 
-**Document Fraud Detection at Subscription**
-
-- identity document reuse
-- inconsistent user data
-- abnormal signup patterns
-
-Early detection reduces downstream risk.
-
----
-
-## Outcome
-
-- analytics-ready tables
-- ML-ready datasets
-- foundations for rule-based and supervised fraud detection
-
----
-
-## Stack
-
-- SQL
-- Postgres
-- dbt
-- analytics engineering practices
-
----
+| Choice | Why |
+|---|---|
+| One KO makes the document KO, otherwise the most recent control decides | A later OK must not hide a failed control. The rule lives in one macro, `document_status` |
+| Incremental load that reloads the last 3 days | Late and corrected events are picked up without reading everything again |
+| Daily snapshot protected from `--full-refresh` | History cannot be rebuilt from the sources |
+| Contracts on every mart | A renamed or retyped column fails the build, not the dashboard |
+| Metrics defined next to the model | The KO rate has one definition, whatever the breakdown |
 
 ## Run it locally
 
@@ -60,9 +49,25 @@ dbt deps
 dbt build
 ```
 
+Query a metric, by any dimension:
+
+```bash
+mf query --metrics controlled_documents,ko_rate --group-by control_event__control_score
+```
+
 `docker compose down -v` resets the database.
 
----
+## What CI checks
 
-Built quietly.  
-Designed for production.
+- SQL style with SQLFluff
+- A full build with data tests, unit tests and contracts
+- A second build with late and corrected events, to prove the incremental load and the history
+- Metric definitions, against the database
+- Naming, documentation and test coverage, with `dbt_project_evaluator`
+- That dbt v2 can read the project (does not block: dbt v2 does not officially support Postgres yet)
+
+The documentation is published from `master` after these checks pass.
+
+## Stack
+
+dbt 1.12, Postgres 18, MetricFlow, SQLFluff, GitHub Actions.
