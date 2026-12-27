@@ -17,6 +17,8 @@ clean-targets:
 
 vars:
   lookback_days: 730
+  # Incremental models reload this many days before the last loaded day
+  late_arrival_days: 3
   channels:
     - 'client 1'
     - 'client 2'

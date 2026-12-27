@@ -18,16 +18,19 @@ unit_tests:
         - {event_id: e2, control_status: KO, control_subject: applicant, control_name: alternate_family_name_consistency}
         - {event_id: e3, control_status: NA, control_subject: document, control_name: null}
 
-  - name: controlled_incremental_reloads_last_loaded_day
-    description: Events received later on the last loaded day must not be lost.
+  - name: controlled_incremental_reloads_late_arrival_window
+    description: Last loaded day is 2026-01-10 and the window is 3 days, so events are reloaded from 2026-01-07.
     model: V_STG_DOCUMENTS_CONTROLLED
     overrides:
       macros:
         is_incremental: true
+      vars:
+        late_arrival_days: 3
     given:
       - input: source('CONTROLS', 'test_technique_ae_document_controlled')
         rows:
-          - {id: before, doc_id: d1, data_eventdate: '2026-01-09'}
+          - {id: too_late, doc_id: d1, data_eventdate: '2026-01-06'}
+          - {id: late, doc_id: d1, data_eventdate: '2026-01-07'}
           - {id: same_day, doc_id: d2, data_eventdate: '2026-01-10'}
           - {id: after, doc_id: d3, data_eventdate: '2026-01-11'}
       - input: this
@@ -35,6 +38,7 @@ unit_tests:
         rows: select 'x' as event_id, '2026-01-10'::date as receipt_at
     expect:
       rows:
+        - {event_id: late}
         - {event_id: same_day}
         - {event_id: after}
 

@@ -7,7 +7,8 @@
         {'columns': ['control_status'], 'type': 'btree'},
         {'columns': ['created_at'], 'type': 'brin'},
         {'columns': ['control_score', 'control_status'], 'type': 'btree'},
-        {'columns': ['snapshot_date'], 'type': 'brin'}
+        {'columns': ['snapshot_date'], 'type': 'brin'},
+        {'columns': ['metrics_json'], 'type': 'gin'}
     ],
     post_hook=[
         "ANALYZE {{ this }}",

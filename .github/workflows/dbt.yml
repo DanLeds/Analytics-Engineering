@@ -45,11 +45,11 @@ jobs:
       - name: dbt build (empty database)
         run: dbt build
 
-      - name: Add events received later the same day
+      - name: Add late and corrected events
         run: docker compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 < ../docker/ci/new_events.sql
 
       - name: dbt build (incremental)
         run: dbt build
 
-      - name: Check that no event was lost or duplicated
+      - name: Check events and history
         run: docker compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 < ../docker/ci/check_incremental.sql

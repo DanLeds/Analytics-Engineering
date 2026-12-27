@@ -1,10 +1,11 @@
 {{ config(
     materialized='incremental',
-    incremental_strategy='delete+insert',
-    unique_key='unique_key',
+    incremental_strategy='merge',
+    unique_key='event_control_id',
     on_schema_change='append_new_columns',
     tags=["nightly_1"],
     indexes=[
+        {'columns': ['event_control_id']},
         {'columns': ['document_id']},
         {'columns': ['control_controled_issue_at'], 'type': 'brin'},
         {'columns': ['control_name']}
@@ -39,9 +40,9 @@ with fusion as (
         using (document_id)
     where 1 = 1
     {% if is_incremental() %}
-        -- same cut-off as V_STG_DOCUMENTS_CONTROLLED: the last loaded day is reprocessed, delete+insert avoids duplicates
+        -- same window as V_STG_DOCUMENTS_CONTROLLED
         and co.receipt_at >= (
-            select coalesce(max(control_receipt_at), current_date - {{ var('lookback_days', 730) }})
+            select coalesce(max(control_receipt_at) - {{ var('late_arrival_days', 3) }}, current_date - {{ var('lookback_days', 730) }})
             from {{ this }}
         )
     {% else %}

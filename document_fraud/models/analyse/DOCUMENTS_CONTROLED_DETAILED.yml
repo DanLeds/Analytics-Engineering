@@ -33,7 +33,10 @@ models:
     - name: document_issue_year
       description: the year of document issued
     - name: event_control_id
-      description: the unique id of the event of the document creation
+      description: the unique id of the control event (grain of the model)
+      tests:
+        - unique
+        - not_null
     - name: control_applied_status
       description: the status of control applied
     - name: control_receipt_at
