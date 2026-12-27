@@ -6,6 +6,13 @@ on:
   pull_request:
     branches: [main, master]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 defaults:
   run:
     working-directory: document_fraud
@@ -13,92 +20,36 @@ defaults:
 jobs:
   test:
     runs-on: ubuntu-latest
-
-    services:
-      postgres:
-        image: postgres:15
-        env:
-          POSTGRES_USER: dbt_user
-          POSTGRES_PASSWORD: dbt_password
-          POSTGRES_DB: dbt_test
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 5432:5432
+    timeout-minutes: 10
+    env:
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
-          python-version: '3.11'
+          python-version: '3.13'
+          cache: pip
 
-      - name: Install dbt
-        working-directory: .
-        run: pip install dbt-core dbt-postgres
+      - name: Install dbt and SQLFluff
+        run: pip install -r ../requirements.txt
 
-      - name: Create profiles.yml
-        working-directory: .
-        run: |
-          mkdir -p ~/.dbt
-          cat > ~/.dbt/profiles.yml << 'EOF'
-          document_fraud:
-            target: ci
-            outputs:
-              ci:
-                type: postgres
-                host: localhost
-                port: 5432
-                user: dbt_user
-                password: dbt_password
-                dbname: dbt_test
-                schema: public
-                threads: 4
-          EOF
+      - name: Start Postgres with synthetic data
+        run: docker compose up -d --wait
 
-      - name: Create source tables
-        working-directory: .
-        run: |
-          PGPASSWORD=dbt_password psql -h localhost -U dbt_user -d dbt_test << 'EOF'
-          -- Source tables matching sources.yml definitions
-          CREATE TABLE public.test_technique_ae_document_controlled (
-            id VARCHAR(255) PRIMARY KEY,
-            doc_id VARCHAR(255) NOT NULL,
-            data_documentcontrolsdata_documentcontrols_anonymized JSONB,
-            data_documentcontrolsdata_documentfaceids JSONB,
-            data_documentcontrolsdata_status VARCHAR(50),
-            data_eventdate DATE NOT NULL,
-            data_score VARCHAR(50),
-            time TIMESTAMP NOT NULL DEFAULT NOW()
-          );
+      - name: Lint SQL
+        run: sqlfluff lint models
 
-          CREATE TABLE public.test_technique_ae_document_created (
-            id VARCHAR(255) PRIMARY KEY,
-            data_id_id VARCHAR(255) NOT NULL,
-            data_acquisitionid_organizationid VARCHAR(100),
-            data_acquisitionid_type VARCHAR(50),
-            data_documentclass_documentsubtype VARCHAR(255),
-            data_documentclass_documenttype VARCHAR(100),
-            data_eventdate DATE NOT NULL,
-            time TIMESTAMP NOT NULL DEFAULT NOW()
-          );
-          EOF
+      - name: dbt build (empty database)
+        run: dbt build
 
-      - name: dbt debug
-        run: dbt debug
+      - name: Add events received later the same day
+        run: docker compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 < ../docker/ci/new_events.sql
 
-      - name: dbt deps
-        run: dbt deps || true
+      - name: dbt build (incremental)
+        run: dbt build
 
-      - name: dbt compile
-        run: dbt compile
-
-      - name: dbt run (staging)
-        run: dbt run --select staging
-
-      - name: dbt test (staging)
-        run: dbt test --select staging || true
+      - name: Check that no event was lost or duplicated
+        run: docker compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 < ../docker/ci/check_incremental.sql

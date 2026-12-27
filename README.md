@@ -47,5 +47,21 @@ Early detection reduces downstream risk.
 
 ---
 
+## Run it locally
+
+Needs Docker and Python 3.13. The database starts with synthetic data.
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+docker compose up -d --wait
+cd document_fraud
+dbt build
+```
+
+`docker compose down -v` resets the database.
+
+---
+
 Built quietly.  
 Designed for production.
