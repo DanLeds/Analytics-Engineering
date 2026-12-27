@@ -1,6 +1,6 @@
 version: 2
 
-# Dates use the Postgres literal 'today' because the models filter on current_date.
+# current_day is replaced by a fixed date, so results do not depend on the day the tests run.
 unit_tests:
   - name: document_controls_incremental_reloads_late_arrival_window
     model: fct_document_controls
@@ -17,7 +17,7 @@ unit_tests:
           - {event_control_id: same_day, control_receipt_at: '2026-01-10'}
       - input: this
         format: sql
-        rows: select '2026-01-10'::date as control_receipt_at
+        rows: select cast('2026-01-10' as date) as control_receipt_at
     expect:
       rows:
         - {event_control_id: late}
@@ -28,13 +28,14 @@ unit_tests:
     overrides:
       macros:
         is_incremental: true
+        current_day: "cast('2026-06-15' as date)"
     given:
       - input: ref('int_document_controls_enriched')
         rows:
-          - {event_control_id: e1, control_receipt_at: today}
+          - {event_control_id: e1, control_receipt_at: '2026-06-15'}
       - input: this
         format: sql
-        rows: select null::date as control_receipt_at where false
+        rows: select cast(null as date) as control_receipt_at from (select 1 as n) as empty_table where n = 0
     expect:
       rows:
         - {event_control_id: e1}
@@ -42,13 +43,16 @@ unit_tests:
   - name: by_dimension_counts_and_percentages
     description: d2 has a KO then an OK on the same day, so it counts once, as KO.
     model: fct_control_results_by_dimension
+    overrides:
+      macros:
+        current_day: "cast('2026-06-15' as date)"
     given:
       - input: ref('int_document_controls_enriched')
         rows:
-          - {event_control_id: e1, document_id: d1, control_issue_at: today, control_status: OK, control_name: date_validation, control_channel_acquisition_id: client 1, document_category: id_card, document_issuing_country: fra, document_issue_year: '2021'}
-          - {event_control_id: e2, document_id: d2, control_issue_at: today, control_status: KO, control_name: date_validation, control_channel_acquisition_id: client 1, document_category: id_card, document_issuing_country: fra, document_issue_year: '2021'}
-          - {event_control_id: e3, document_id: d2, control_issue_at: today, control_status: OK, control_name: date_validation, control_channel_acquisition_id: client 1, document_category: id_card, document_issuing_country: fra, document_issue_year: '2021'}
-          - {event_control_id: e4, document_id: d3, control_issue_at: today, control_status: null, control_name: date_validation, control_channel_acquisition_id: client 1, document_category: id_card, document_issuing_country: fra, document_issue_year: '2021'}
+          - {event_control_id: e1, document_id: d1, control_issue_at: '2026-06-15', control_status: OK, control_name: date_validation, control_channel_acquisition_id: client 1, document_category: id_card, document_issuing_country: fra, document_issue_year: '2021'}
+          - {event_control_id: e2, document_id: d2, control_issue_at: '2026-06-15', control_status: KO, control_name: date_validation, control_channel_acquisition_id: client 1, document_category: id_card, document_issuing_country: fra, document_issue_year: '2021'}
+          - {event_control_id: e3, document_id: d2, control_issue_at: '2026-06-15', control_status: OK, control_name: date_validation, control_channel_acquisition_id: client 1, document_category: id_card, document_issuing_country: fra, document_issue_year: '2021'}
+          - {event_control_id: e4, document_id: d3, control_issue_at: '2026-06-15', control_status: null, control_name: date_validation, control_channel_acquisition_id: client 1, document_category: id_card, document_issuing_country: fra, document_issue_year: '2021'}
     expect:
       rows:
         - {dimension_name: control_name, dimension_value: date_validation, count_document: 3, count_ok: 1, perc_ok: 33.33, count_ko: 1, perc_ko: 33.33, count_na: 0, perc_na: '0.00', count_null: 1, perc_null: 33.33}
@@ -59,11 +63,14 @@ unit_tests:
 
   - name: monthly_keeps_unlisted_and_missing_values
     model: fct_control_results_monthly
+    overrides:
+      macros:
+        current_day: "cast('2026-06-15' as date)"
     given:
       - input: ref('int_document_controls_enriched')
         rows:
-          - {event_control_id: e1, document_id: d1, control_issue_at: today, control_status: OK, control_name: date_validation, control_channel_acquisition_id: client 3, document_category: new_category}
-          - {event_control_id: e2, document_id: d2, control_issue_at: today, control_status: KO}
+          - {event_control_id: e1, document_id: d1, control_issue_at: '2026-06-15', control_status: OK, control_name: date_validation, control_channel_acquisition_id: client 3, document_category: new_category}
+          - {event_control_id: e2, document_id: d2, control_issue_at: '2026-06-15', control_status: KO}
     expect:
       rows:
         - {channel_acquisition_id: client 3, document_category: new_category, control_name: date_validation, count_document: 1, count_ok: 1, count_ko: 0}
@@ -98,32 +105,35 @@ unit_tests:
   - name: trends_growth_is_relative_to_previous_month
     description: 4 documents last month, 3 this month, so -25 percent.
     model: fct_control_score_trends
+    overrides:
+      macros:
+        current_day: "cast('2026-06-15' as date)"
     given:
       - input: ref('int_document_controls_enriched')
-        format: sql
-        rows: |
-          select 'p' || n as event_control_id, 1 as control_position, 'p' || n as document_id, 'standard' as control_score, 'OK' as control_status,
-                 (date_trunc('month', current_date) - interval '1 month')::timestamp as control_issue_at
-          from generate_series(1, 4) n
-          union all
-          select 'c' || n, 1, 'c' || n, 'standard', 'OK', date_trunc('month', current_date)::timestamp
-          from generate_series(1, 3) n
+        rows:
+          - {event_control_id: p1, control_position: 1, document_id: p1, control_score: standard, control_status: OK, control_issue_at: '2026-05-01'}
+          - {event_control_id: p2, control_position: 1, document_id: p2, control_score: standard, control_status: OK, control_issue_at: '2026-05-01'}
+          - {event_control_id: p3, control_position: 1, document_id: p3, control_score: standard, control_status: OK, control_issue_at: '2026-05-01'}
+          - {event_control_id: p4, control_position: 1, document_id: p4, control_score: standard, control_status: OK, control_issue_at: '2026-05-01'}
+          - {event_control_id: c1, control_position: 1, document_id: c1, control_score: standard, control_status: OK, control_issue_at: '2026-06-01'}
+          - {event_control_id: c2, control_position: 1, document_id: c2, control_score: standard, control_status: OK, control_issue_at: '2026-06-01'}
+          - {event_control_id: c3, control_position: 1, document_id: c3, control_score: standard, control_status: OK, control_issue_at: '2026-06-01'}
     expect:
       rows:
-        - {control_score: standard, count_document: 4, count_ok: 4, perc_ok: '100.00', prev_month_count: null, mom_change: null, mom_growth_pct: null}
-        - {control_score: standard, count_document: 3, count_ok: 3, perc_ok: '100.00', prev_month_count: 4, mom_change: -1, mom_growth_pct: '-25.00'}
+        - {issue_month: '2026-05-01', control_score: standard, count_document: 4, count_ok: 4, perc_ok: '100.00', prev_month_count: null, mom_change: null, mom_growth_pct: null}
+        - {issue_month: '2026-06-01', control_score: standard, count_document: 3, count_ok: 3, perc_ok: '100.00', prev_month_count: 4, mom_change: -1, mom_growth_pct: '-25.00'}
 
   - name: trends_start_on_the_first_day_of_a_month
-    description: The first day of the month 12 months ago is kept, the day before is not.
+    description: Today is 2026-06-15. The first day of the month 12 months ago is kept, the day before is not.
     model: fct_control_score_trends
+    overrides:
+      macros:
+        current_day: "cast('2026-06-15' as date)"
     given:
       - input: ref('int_document_controls_enriched')
-        format: sql
-        rows: |
-          select 'kept' as event_control_id, 1 as control_position, 'kept' as document_id, 'standard' as control_score, 'OK' as control_status,
-                 (date_trunc('month', current_date) - interval '12 months')::timestamp as control_issue_at
-          union all
-          select 'excluded', 1, 'excluded', 'standard', 'OK', (date_trunc('month', current_date) - interval '12 months 1 day')::timestamp
+        rows:
+          - {event_control_id: kept, control_position: 1, document_id: kept, control_score: standard, control_status: OK, control_issue_at: '2025-06-01'}
+          - {event_control_id: excluded, control_position: 1, document_id: excluded, control_score: standard, control_status: OK, control_issue_at: '2025-05-31 23:59:59'}
     expect:
       rows:
-        - {control_score: standard, count_document: 1, prev_month_count: null}
+        - {issue_month: '2025-06-01', control_score: standard, count_document: 1, prev_month_count: null}

@@ -43,8 +43,8 @@ from {{ ref('int_document_controls_enriched') }}
     where control_receipt_at >= (
         select
             coalesce(
-                max(loaded.control_receipt_at) - {{ var('late_arrival_days', 3) }},
-                current_date - {{ var('lookback_days', 730) }}
+                {{ days_before('max(loaded.control_receipt_at)', var('late_arrival_days', 3)) }},
+                {{ days_before(current_day(), var('lookback_days', 730)) }}
             )
         from {{ this }} as loaded
     )

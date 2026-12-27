@@ -7,11 +7,11 @@ with controls as (
         document_id,
         control_status,
         control_issue_at,
-        date_trunc('month', control_issue_at)::date as issue_month,
+        {{ first_day_of_month('control_issue_at') }} as issue_month,
         coalesce(control_score, 'controlna') as control_score
     from {{ ref('int_document_controls_enriched') }}
     -- start on the first day of a month: a partial first month would distort the growth of the second
-    where control_issue_at >= date_trunc('month', current_date) - interval '12 months'
+    where cast(control_issue_at as date) >= cast({{ dbt.dateadd('month', -12, first_day_of_month(current_day())) }} as date)
 ),
 
 with_status as (
@@ -52,5 +52,5 @@ select
     prev_month_count,
     count_document - prev_month_count as mom_change,
     {{ calculate_percentage('count_document - prev_month_count', 'prev_month_count') }} as mom_growth_pct,
-    md5(issue_month::text || '|' || control_score) as unique_key
+    {{ dbt.hash("cast(issue_month as " ~ dbt.type_string() ~ ") || '|' || control_score") }} as unique_key
 from with_previous
