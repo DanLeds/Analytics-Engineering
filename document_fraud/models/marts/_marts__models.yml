@@ -114,6 +114,9 @@ models:
         description: Area where the control is exercised
         dimension:
           type: categorical
+      - name: control_receipt_day_number
+        data_type: integer
+        description: Days from 1970-01-01 to control_receipt_at, partition key on BigQuery
     metrics:
       - name: control_events
         label: Control events
@@ -300,6 +303,9 @@ models:
         data_tests:
           - unique
           - not_null
+      - name: snapshot_day_number
+        data_type: integer
+        description: Days from 1970-01-01 to snapshot_date, partition key on BigQuery. Null for snapshots taken before this column existed
 
   - name: fct_control_scores_summary
     description: >

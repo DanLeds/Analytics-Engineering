@@ -1,6 +1,7 @@
 {{ config(
     materialized='incremental',
-    incremental_strategy='delete+insert',
+    incremental_strategy=replace_strategy(),
+    partition_by=partition_by_day_number('snapshot_day_number'),
     unique_key='snapshot_date',
     on_schema_change='append_new_columns',
     full_refresh=false,
@@ -27,5 +28,6 @@ select
     metrics_json,
     created_at,
     snapshot_date,
-    unique_key
+    unique_key,
+    {{ day_number('snapshot_date') }} as snapshot_day_number
 from {{ ref('fct_control_scores') }}

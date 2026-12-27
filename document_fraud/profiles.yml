@@ -20,3 +20,14 @@ document_fraud:
       dbname: postgres
       schema: analytics_prod
       threads: 4
+    # Optional: pip install -r requirements-bigquery.txt, then bigquery/load_synthetic_data.sh.
+    # Signs in with your own gcloud account, no key file.
+    bigquery:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('BQ_PROJECT', '') }}"
+      dataset: "{{ env_var('BQ_DATASET', 'ae_analytics') }}"
+      location: "{{ env_var('BQ_LOCATION', 'EU') }}"
+      # Cost limit for each query
+      maximum_bytes_billed: 1000000000
+      threads: 4

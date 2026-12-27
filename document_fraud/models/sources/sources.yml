@@ -3,7 +3,7 @@ version: 2
 sources:
   - name: CONTROLS
     description: Source table containing document control events from the fraud detection system
-    schema: public
+    schema: "{{ env_var('BQ_RAW_DATASET', 'ae_raw') if target.type == 'bigquery' else 'public' }}"
     config:
       freshness:
         warn_after: {count: 24, period: hour}
@@ -41,7 +41,7 @@ sources:
 
   - name: CREATION
     description: Source table containing document creation events
-    schema: public
+    schema: "{{ env_var('BQ_RAW_DATASET', 'ae_raw') if target.type == 'bigquery' else 'public' }}"
     config:
       freshness:
         warn_after: {count: 24, period: hour}

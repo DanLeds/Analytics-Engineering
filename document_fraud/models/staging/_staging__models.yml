@@ -26,6 +26,8 @@ models:
         description: Date the control was received
         data_tests:
           - not_null
+      - name: receipt_day_number
+        description: Days from 1970-01-01 to receipt_at, partition key on BigQuery
       - name: document_id
         description: Identifier of the document being controlled
         data_tests:

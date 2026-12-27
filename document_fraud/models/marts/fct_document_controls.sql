@@ -1,6 +1,7 @@
 {{ config(
     materialized='incremental',
-    incremental_strategy='delete+insert',
+    incremental_strategy=replace_strategy(),
+    partition_by=partition_by_day_number('control_receipt_day_number'),
     unique_key='event_control_id',
     on_schema_change='append_new_columns',
     indexes=[
@@ -36,7 +37,8 @@ select
     control_domain,
     control_channel_acquisition_id,
     control_subject,
-    control_name
+    control_name,
+    {{ day_number('control_receipt_at') }} as control_receipt_day_number
 from {{ ref('int_document_controls_enriched') }}
 {% if is_incremental() %}
     -- same window as stg_document_controls

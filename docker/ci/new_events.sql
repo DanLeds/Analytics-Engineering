@@ -28,5 +28,8 @@ BEGIN
     WHERE id = 'control_1200_1';
 
     UPDATE analytics.fct_control_scores_history
-    SET snapshot_date = snapshot_date - 1, unique_key = unique_key || '_yesterday';
+    SET
+        snapshot_date = snapshot_date - 1,
+        snapshot_day_number = snapshot_day_number - 1,
+        unique_key = unique_key || '_yesterday';
 END $$;
