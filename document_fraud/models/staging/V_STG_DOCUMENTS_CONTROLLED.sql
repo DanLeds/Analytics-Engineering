@@ -1,5 +1,6 @@
 {{ config(
     materialized='incremental',
+    incremental_strategy='merge',
     unique_key='event_id',
     on_schema_change='sync_all_columns',
     indexes=[
@@ -28,8 +29,11 @@ with base as (
     from {{ source('CONTROLS', 'test_technique_ae_document_controlled') }} dc
     where 1 = 1
     {% if is_incremental() %}
-        -- data_eventdate is a date: reload the last loaded day so that events received later that day are kept
-        and dc.data_eventdate >= (select coalesce(max(receipt_at), '-infinity'::date) from {{ this }})
+        -- reload the last days already loaded: late events are added, corrected events are updated
+        and dc.data_eventdate >= (
+            select coalesce(max(receipt_at) - {{ var('late_arrival_days', 3) }}, '-infinity'::date)
+            from {{ this }}
+        )
     {% endif %}
 )
 

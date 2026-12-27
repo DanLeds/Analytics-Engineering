@@ -26,15 +26,18 @@ unit_tests:
         - {channel_acquisition_id: client 3, ctl07_count_document: 1, ctl07_count_ok: 0, ctl07_count_ko: 1, ctl07_count_null: 0, ctl01_count_document: 0}
         - {channel_acquisition_id: client na, ctl07_count_document: 1, ctl07_count_ok: 0, ctl07_count_ko: 0, ctl07_count_null: 1, ctl01_count_document: 0}
 
-  - name: detailed_incremental_reloads_last_loaded_day
+  - name: detailed_incremental_reloads_late_arrival_window
     model: DOCUMENTS_CONTROLED_DETAILED
     overrides:
       macros:
         is_incremental: true
+      vars:
+        late_arrival_days: 3
     given:
       - input: ref('V_STG_DOCUMENTS_CONTROLLED')
         rows:
-          - {event_id: before, document_id: d1, receipt_at: '2026-01-09', issue_at: '2026-01-09 10:00:00'}
+          - {event_id: too_late, document_id: d1, receipt_at: '2026-01-06', issue_at: '2026-01-06 10:00:00'}
+          - {event_id: late, document_id: d1, receipt_at: '2026-01-07', issue_at: '2026-01-07 10:00:00'}
           - {event_id: same_day, document_id: d1, receipt_at: '2026-01-10', issue_at: '2026-01-10 08:00:00'}
       - input: ref('V_STG_DOCUMENTS_CREATED_LATEST')
         rows:
@@ -44,6 +47,7 @@ unit_tests:
         rows: select '2026-01-10'::date as control_receipt_at
     expect:
       rows:
+        - {event_control_id: late, event_creation_document_id: c1, document_category: id_card}
         - {event_control_id: same_day, event_creation_document_id: c1, document_category: id_card}
 
   - name: detailed_incremental_loads_when_table_is_empty
