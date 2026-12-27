@@ -1,6 +1,6 @@
 version: 2
 
-# Dates use the Postgres literal 'today' because the models filter on current_date.
+# current_day is replaced by a fixed date, so results do not depend on the day the tests run.
 unit_tests:
   - name: created_latest_keeps_most_recent_creation
     model: int_document_creations_latest
@@ -36,19 +36,22 @@ unit_tests:
       d3 is KO for one score only. d4 has a KO listed before an OK in the same event, so KO.
       d5 has an OK then an NA in the same event: the last one listed decides.
     model: int_document_controls_scored
+    overrides:
+      macros:
+        current_day: "cast('2026-06-15' as date)"
     given:
       - input: ref('int_document_controls_enriched')
         rows:
-          - {event_control_id: e1, document_id: d1, control_score: standard, control_status: KO, control_issue_at: today}
-          - {event_control_id: e2, document_id: d1, control_score: standard, control_status: OK, control_issue_at: tomorrow}
-          - {event_control_id: e3, document_id: d2, control_score: standard, control_status: OK, control_issue_at: today}
-          - {event_control_id: e4, document_id: d2, control_score: standard, control_status: NA, control_issue_at: tomorrow}
-          - {event_control_id: e5, document_id: d3, control_score: standard, control_status: KO, control_issue_at: today}
-          - {event_control_id: e6, document_id: d3, control_score: null, control_status: OK, control_issue_at: today}
-          - {event_control_id: e7, control_position: 1, document_id: d4, control_score: standard, control_status: KO, control_issue_at: today}
-          - {event_control_id: e7, control_position: 2, document_id: d4, control_score: standard, control_status: OK, control_issue_at: today}
-          - {event_control_id: e8, control_position: 1, document_id: d5, control_score: standard, control_status: OK, control_issue_at: today}
-          - {event_control_id: e8, control_position: 2, document_id: d5, control_score: standard, control_status: NA, control_issue_at: today}
+          - {event_control_id: e1, document_id: d1, control_score: standard, control_status: KO, control_issue_at: '2026-06-15'}
+          - {event_control_id: e2, document_id: d1, control_score: standard, control_status: OK, control_issue_at: '2026-06-16'}
+          - {event_control_id: e3, document_id: d2, control_score: standard, control_status: OK, control_issue_at: '2026-06-15'}
+          - {event_control_id: e4, document_id: d2, control_score: standard, control_status: NA, control_issue_at: '2026-06-16'}
+          - {event_control_id: e5, document_id: d3, control_score: standard, control_status: KO, control_issue_at: '2026-06-15'}
+          - {event_control_id: e6, document_id: d3, control_score: null, control_status: OK, control_issue_at: '2026-06-15'}
+          - {event_control_id: e7, control_position: 1, document_id: d4, control_score: standard, control_status: KO, control_issue_at: '2026-06-15'}
+          - {event_control_id: e7, control_position: 2, document_id: d4, control_score: standard, control_status: OK, control_issue_at: '2026-06-15'}
+          - {event_control_id: e8, control_position: 1, document_id: d5, control_score: standard, control_status: OK, control_issue_at: '2026-06-15'}
+          - {event_control_id: e8, control_position: 2, document_id: d5, control_score: standard, control_status: NA, control_issue_at: '2026-06-15'}
     expect:
       rows:
         - {event_control_id: e1, control_score: standard, document_status: KO}

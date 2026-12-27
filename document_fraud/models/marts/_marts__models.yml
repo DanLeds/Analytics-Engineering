@@ -12,7 +12,7 @@ models:
     agg_time_dimension: control_issue_at
     columns:
       - name: control_id
-        data_type: text
+        data_type: string
         description: Identifier of the control
         entity:
           type: primary
@@ -21,7 +21,7 @@ models:
           - unique
           - not_null
       - name: event_control_id
-        data_type: text
+        data_type: string
         description: Identifier of the control event, which lists one or more controls
         data_tests:
           - not_null
@@ -29,7 +29,7 @@ models:
         data_type: bigint
         description: Position of the control in its event, from 1. 0 when the event lists no control
       - name: document_id
-        data_type: text
+        data_type: string
         description: Identifier of the document
         entity:
           type: foreign
@@ -37,39 +37,39 @@ models:
         data_tests:
           - not_null
       - name: event_creation_document_id
-        data_type: text
+        data_type: string
         description: Most recent creation event of the document, null when none was received
       - name: document_receipt_at
         data_type: date
         description: Date the document was received
       - name: document_channel_acquisition_id
-        data_type: text
+        data_type: string
         description: Acquisition channel where the document was created
       - name: acquisition_type
-        data_type: text
+        data_type: string
         description: How the document was supplied (file upload or phone scan)
         dimension:
           type: categorical
       - name: document_subtype
-        data_type: text
+        data_type: string
         description: "Full subtype: category, issuing country and year"
       - name: document_category
-        data_type: text
+        data_type: string
         description: Document category (id_card, passport, etc.)
         dimension:
           type: categorical
       - name: document_issuing_country
-        data_type: text
+        data_type: string
         description: Three-letter code of the issuing country
         dimension:
           type: categorical
       - name: document_issue_year
-        data_type: text
+        data_type: string
         description: Year the document was issued
         dimension:
           type: categorical
       - name: control_applied_status
-        data_type: text
+        data_type: string
         description: Overall status of the control application
       - name: control_receipt_at
         data_type: date
@@ -81,36 +81,36 @@ models:
         dimension:
           type: time
       - name: control_score
-        data_type: text
+        data_type: string
         description: Score category assigned to the document
         dimension:
           type: categorical
       - name: control_status
-        data_type: text
+        data_type: string
         description: "Result of the control: OK, KO, NA or null"
         dimension:
           type: categorical
       - name: document_face_id
-        data_type: text
+        data_type: string
         description: Identifier of the document face (recto, verso)
       - name: document_type
-        data_type: text
+        data_type: string
         description: Type of document face or element
       - name: control_domain
-        data_type: text
+        data_type: string
         description: Domain of the control (kyc, etc.)
       - name: control_channel_acquisition_id
-        data_type: text
+        data_type: string
         description: Channel the applicant came from
         dimension:
           type: categorical
       - name: control_subject
-        data_type: text
+        data_type: string
         description: "Subject of the control: applicant or document"
         dimension:
           type: categorical
       - name: control_name
-        data_type: text
+        data_type: string
         description: Area where the control is exercised
         dimension:
           type: categorical
@@ -143,7 +143,7 @@ models:
         owner: Fraud Team
     columns:
       - name: control_score
-        data_type: text
+        data_type: string
         description: "Score category, 'controlna' when missing"
         data_tests:
           - not_null
@@ -160,7 +160,7 @@ models:
               config:
                 severity: warn
       - name: control_status
-        data_type: text
+        data_type: string
         description: "Status of the documents: OK, KO, NA or null"
         data_tests:
           - accepted_values:
@@ -208,7 +208,7 @@ models:
         data_type: bigint
         description: Distinct acquisition channels
       - name: metrics_json
-        data_type: jsonb
+        data_type: "{{ 'json' if target.type == 'bigquery' else 'jsonb' }}"
         description: The same metrics in JSON format
       - name: created_at
         data_type: timestamp
@@ -221,7 +221,7 @@ models:
         data_tests:
           - not_null
       - name: unique_key
-        data_type: text
+        data_type: string
         description: MD5 hash of score, status and snapshot date
         data_tests:
           - unique
@@ -236,12 +236,12 @@ models:
         owner: Fraud Team
     columns:
       - name: control_score
-        data_type: text
+        data_type: string
         description: "Score category, 'controlna' when missing"
         data_tests:
           - not_null
       - name: control_status
-        data_type: text
+        data_type: string
         description: "Status of the documents: OK, KO, NA, or the text NULL when missing"
         data_tests:
           - not_null
@@ -282,7 +282,7 @@ models:
         data_type: bigint
         description: Distinct acquisition channels
       - name: metrics_json
-        data_type: jsonb
+        data_type: "{{ 'json' if target.type == 'bigquery' else 'jsonb' }}"
         description: The same metrics in JSON format
       - name: created_at
         data_type: timestamp
@@ -295,7 +295,7 @@ models:
         data_tests:
           - not_null
       - name: unique_key
-        data_type: text
+        data_type: string
         description: MD5 hash of score, status and snapshot date
         data_tests:
           - unique
@@ -315,7 +315,7 @@ models:
             severity: warn
     columns:
       - name: control_score
-        data_type: text
+        data_type: string
         description: "Score category, 'controlna' when missing"
         data_tests:
           - unique
@@ -365,7 +365,7 @@ models:
         data_type: bigint
         description: Distinct issuing countries
       - name: metrics_json
-        data_type: jsonb
+        data_type: "{{ 'json' if target.type == 'bigquery' else 'jsonb' }}"
         description: The same metrics in JSON format
       - name: created_at
         data_type: timestamp
@@ -389,12 +389,12 @@ models:
             severity: warn
     columns:
       - name: dimension_name
-        data_type: text
+        data_type: string
         description: Name of the dimension
         data_tests:
           - not_null
       - name: dimension_value
-        data_type: text
+        data_type: string
         description: "Value of the dimension, 'unknown' or 'client na' when missing"
         data_tests:
           - not_null
@@ -428,7 +428,7 @@ models:
         data_type: numeric(5,2)
         description: Percentage of documents counted in count_null
       - name: unique_key
-        data_type: text
+        data_type: string
         description: MD5 hash of dimension name and value
         data_tests:
           - unique
@@ -454,17 +454,17 @@ models:
         data_tests:
           - not_null
       - name: channel_acquisition_id
-        data_type: text
+        data_type: string
         description: "Acquisition channel, 'client na' when missing"
         data_tests:
           - not_null
       - name: document_category
-        data_type: text
+        data_type: string
         description: "Document category, 'unknown' when missing"
         data_tests:
           - not_null
       - name: control_name
-        data_type: text
+        data_type: string
         description: "Control, 'unknown' when its identifier is not recognised"
         data_tests:
           - not_null
@@ -486,7 +486,7 @@ models:
         data_type: bigint
         description: Documents without status
       - name: unique_key
-        data_type: text
+        data_type: string
         description: MD5 hash of month, channel, category and control
         data_tests:
           - unique
@@ -512,7 +512,7 @@ models:
         data_tests:
           - not_null
       - name: control_score
-        data_type: text
+        data_type: string
         description: "Score category, 'controlna' when missing"
         data_tests:
           - not_null
@@ -549,7 +549,7 @@ models:
         data_type: numeric(12,2)
         description: Month-over-month growth in percent
       - name: unique_key
-        data_type: text
+        data_type: string
         description: MD5 hash of month and score
         data_tests:
           - unique

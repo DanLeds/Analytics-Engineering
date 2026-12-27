@@ -54,7 +54,7 @@ unit_tests:
           - {id: after, document_id: d3, event_date: '2026-01-11'}
       - input: this
         format: sql
-        rows: select 'x' as event_id, '2026-01-10'::date as receipt_at
+        rows: select cast('2026-01-10' as date) as receipt_at
     expect:
       rows:
         - {event_id: late}
@@ -72,7 +72,7 @@ unit_tests:
           - {id: e1, document_id: d1, event_date: '2026-01-09'}
       - input: this
         format: sql
-        rows: select null::text as event_id, null::date as receipt_at where false
+        rows: select cast(null as date) as receipt_at from (select 1 as n) as empty_table where n = 0
     expect:
       rows:
         - {event_id: e1}

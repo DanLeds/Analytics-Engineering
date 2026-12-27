@@ -4,7 +4,25 @@
     ]
 ) }}
 
-with unpivoted as (
+{% set dimensions = {
+    'control_name': "coalesce(controls.control_name, 'unknown')",
+    'channel_acquisition_id': "coalesce(controls.control_channel_acquisition_id, 'client na')",
+    'document_category': "coalesce(controls.document_category, 'unknown')",
+    'document_issuing_country': "coalesce(controls.document_issuing_country, 'unknown')",
+    'document_issue_year': "coalesce(controls.document_issue_year, 'unknown')",
+} %}
+
+with dimensions as (
+    {% for name in dimensions %}
+        {% if not loop.first %}
+            union all
+        {% endif %}
+        select '{{ name }}' as dimension_name
+    {% endfor %}
+),
+
+-- One row per control and dimension
+unpivoted as (
     select
         controls.event_control_id,
         controls.control_position,
@@ -12,17 +30,13 @@ with unpivoted as (
         controls.control_status,
         controls.control_issue_at,
         dimensions.dimension_name,
-        dimensions.dimension_value
+        case dimensions.dimension_name
+            {% for name, value in dimensions.items() %}
+                when '{{ name }}' then {{ value }}
+            {% endfor %}
+        end as dimension_value
     from {{ ref('int_document_controls_enriched') }} as controls
-    cross join
-        lateral (
-            values
-                ('control_name', coalesce(controls.control_name, 'unknown')),
-                ('channel_acquisition_id', coalesce(controls.control_channel_acquisition_id, 'client na')),
-                ('document_category', coalesce(controls.document_category, 'unknown')),
-                ('document_issuing_country', coalesce(controls.document_issuing_country, 'unknown')),
-                ('document_issue_year', coalesce(controls.document_issue_year, 'unknown'))
-        ) as dimensions (dimension_name, dimension_value)
+    cross join dimensions
     where {{ lookback_filter('controls.control_issue_at') }}
 ),
 
@@ -56,5 +70,5 @@ select
     {{ calculate_percentage('count_na', 'count_document') }} as perc_na,
     count_null,
     {{ calculate_percentage('count_null', 'count_document') }} as perc_null,
-    md5(dimension_name || '|' || dimension_value) as unique_key
+    {{ dbt.hash("dimension_name || '|' || dimension_value") }} as unique_key
 from aggregated
