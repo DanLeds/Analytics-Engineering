@@ -1,7 +1,9 @@
--- One row per control event, with the status of its document within the control score
+-- One row per control, with the status of its document within the control score
 with controls as (
     select
+        control_id,
         event_control_id,
+        control_position,
         document_id,
         control_name,
         control_status,
@@ -15,6 +17,7 @@ with controls as (
 )
 
 select
+    control_id,
     event_control_id,
     document_id,
     control_name,

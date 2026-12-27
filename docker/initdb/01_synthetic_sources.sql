@@ -67,7 +67,8 @@ SELECT
 FROM public.raw_document_creations
 WHERE substr(id, 9)::int % 50 = 0;
 
--- 3 control events per document, one control per event.
+-- 3 control events per document. An event lists one control, or two for 1 document in 30:
+-- half of these second controls are KO.
 -- About 1 control in 16 is KO; 'client 3' never appears in the creation events, on purpose.
 INSERT INTO public.raw_document_controls
 SELECT
@@ -82,7 +83,14 @@ SELECT
             ELSE 'OK'
         END,
         'scores', 'score_' || k
-    )),
+    )) || CASE
+        WHEN n % 30 = 0 AND k = 1 THEN jsonb_build_array(jsonb_build_object(
+            'identifier', 'applicant.familyNameSearch',
+            'status', CASE WHEN n % 60 = 0 THEN 'KO' ELSE 'OK' END,
+            'scores', 'score_second'
+        ))
+        ELSE '[]'::jsonb
+    END,
     jsonb_build_array(jsonb_build_object(
         'id', 'face_' || n || '_' || k,
         'type', CASE WHEN k % 2 = 0 THEN 'VERSO' ELSE 'RECTO' END,

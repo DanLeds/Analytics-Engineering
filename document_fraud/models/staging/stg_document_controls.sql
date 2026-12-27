@@ -1,9 +1,10 @@
 {{ config(
     materialized='incremental',
-    incremental_strategy='merge',
+    incremental_strategy='delete+insert',
     unique_key='event_id',
     on_schema_change='sync_all_columns',
     indexes=[
+        {'columns': ['control_id']},
         {'columns': ['event_id']},
         {'columns': ['document_id']},
         {'columns': ['control_name']},
@@ -11,22 +12,31 @@
     ]
 ) }}
 
+-- One row per control. An event lists one or more controls, and is replaced as a whole when it is
+-- reloaded, so a control removed by a correction does not stay behind.
 with base as (
     select
         dc.id as event_id,
+        coalesce(items.control_position, 0) as control_position,
         dc.applied_status as control_applied_status,
         dc.event_date as receipt_at,
         dc.document_id,
         dc.score_category as control_score,
         dc.recorded_at as issue_at,
-        dc.controls #>> '{0, status}' as control_status,
-        dc.controls #>> '{0, scores}' as control_scores,
+        items.control ->> 'status' as control_status,
+        items.control ->> 'scores' as control_scores,
         dc.document_faces #>> '{0, id}' as document_face_id,
         dc.document_faces #>> '{0, type}' as document_type,
         dc.document_faces #>> '{0, domain}' as control_domain,
         dc.document_faces #>> '{0, channel_id}' as channel_acquisition_id,
-        lower(trim(dc.controls #>> '{0, identifier}')) as control_identifier
+        lower(trim(items.control ->> 'identifier')) as control_identifier
     from {{ source('CONTROLS', 'raw_document_controls') }} as dc
+    -- left join: an event without any control is kept
+    left join
+        lateral jsonb_array_elements(
+            case when jsonb_typeof(dc.controls) = 'array' then dc.controls end
+        ) with ordinality as items (control, control_position)
+        on true
     where
         1 = 1
         {% if is_incremental() %}
@@ -39,7 +49,9 @@ with base as (
 )
 
 select
+    event_id || '_' || control_position as control_id,
     event_id,
+    control_position,
     control_applied_status,
     receipt_at,
     document_id,

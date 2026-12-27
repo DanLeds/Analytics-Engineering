@@ -102,11 +102,11 @@ unit_tests:
       - input: ref('int_document_controls_enriched')
         format: sql
         rows: |
-          select 'p' || n as event_control_id, 'p' || n as document_id, 'standard' as control_score, 'OK' as control_status,
+          select 'p' || n as event_control_id, 1 as control_position, 'p' || n as document_id, 'standard' as control_score, 'OK' as control_status,
                  (date_trunc('month', current_date) - interval '1 month')::timestamp as control_issue_at
           from generate_series(1, 4) n
           union all
-          select 'c' || n, 'c' || n, 'standard', 'OK', date_trunc('month', current_date)::timestamp
+          select 'c' || n, 1, 'c' || n, 'standard', 'OK', date_trunc('month', current_date)::timestamp
           from generate_series(1, 3) n
     expect:
       rows:
@@ -120,10 +120,10 @@ unit_tests:
       - input: ref('int_document_controls_enriched')
         format: sql
         rows: |
-          select 'kept' as event_control_id, 'kept' as document_id, 'standard' as control_score, 'OK' as control_status,
+          select 'kept' as event_control_id, 1 as control_position, 'kept' as document_id, 'standard' as control_score, 'OK' as control_status,
                  (date_trunc('month', current_date) - interval '12 months')::timestamp as control_issue_at
           union all
-          select 'excluded', 'excluded', 'standard', 'OK', (date_trunc('month', current_date) - interval '12 months 1 day')::timestamp
+          select 'excluded', 1, 'excluded', 'standard', 'OK', (date_trunc('month', current_date) - interval '12 months 1 day')::timestamp
     expect:
       rows:
         - {control_score: standard, count_document: 1, prev_month_count: null}

@@ -1,9 +1,10 @@
 {{ config(
     materialized='incremental',
-    incremental_strategy='merge',
+    incremental_strategy='delete+insert',
     unique_key='event_control_id',
     on_schema_change='append_new_columns',
     indexes=[
+        {'columns': ['control_id']},
         {'columns': ['event_control_id']},
         {'columns': ['document_id']},
         {'columns': ['control_issue_at'], 'type': 'brin'},
@@ -11,8 +12,11 @@
     ]
 ) }}
 
+-- One row per control. An event is replaced as a whole when it is reloaded, as in stg_document_controls
 select
+    control_id,
     event_control_id,
+    control_position,
     document_id,
     event_creation_document_id,
     document_receipt_at,

@@ -18,6 +18,25 @@ unit_tests:
         - {event_id: e2, control_status: KO, control_subject: applicant, control_name: alternate_family_name_consistency}
         - {event_id: e3, control_status: NA, control_subject: document, control_name: null}
 
+  - name: controlled_reads_every_control_of_an_event
+    description: A KO in second position is read. Events without any control are kept, with a null status.
+    model: stg_document_controls
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: source('CONTROLS', 'raw_document_controls')
+        rows:
+          - {id: e1, document_id: d1, controls: '[{"status": "OK", "identifier": "document.dateValidation"}, {"status": "KO", "identifier": "applicant.familyNameSearch"}]'}
+          - {id: e2, document_id: d2, controls: '[]'}
+          - {id: e3, document_id: d3, controls: null}
+    expect:
+      rows:
+        - {control_id: e1_1, event_id: e1, control_position: 1, control_status: OK, control_name: date_validation}
+        - {control_id: e1_2, event_id: e1, control_position: 2, control_status: KO, control_name: family_name_search}
+        - {control_id: e2_0, event_id: e2, control_position: 0, control_status: null, control_name: null}
+        - {control_id: e3_0, event_id: e3, control_position: 0, control_status: null, control_name: null}
+
   - name: controlled_incremental_reloads_late_arrival_window
     description: Last loaded day is 2026-01-10 and the window is 3 days, so events are reloaded from 2026-01-07.
     model: stg_document_controls

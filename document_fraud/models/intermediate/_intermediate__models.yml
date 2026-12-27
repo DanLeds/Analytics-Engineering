@@ -18,17 +18,21 @@ models:
 
   - name: int_document_controls_enriched
     description: >
-      One row per control event with the attributes of its document.
+      One row per control with the attributes of its document.
       The only join between controls and creations: every mart reads this model or one built on it.
     config:
       meta:
         owner: Fraud Team
     columns:
-      - name: event_control_id
-        description: Identifier of the control event
+      - name: control_id
+        description: Identifier of the control
         data_tests:
           - unique
           - not_null
+      - name: event_control_id
+        description: Identifier of the control event, which lists one or more controls
+      - name: control_position
+        description: Position of the control in its event, from 1. 0 when the event lists no control
       - name: document_id
         description: Identifier of the document
         data_tests:
@@ -74,17 +78,19 @@ models:
 
   - name: int_document_controls_scored
     description: >
-      One row per control event within the lookback period, with the status of its document
+      One row per control within the lookback period, with the status of its document
       for that control score. One KO makes the document KO, otherwise the most recent control decides.
     config:
       meta:
         owner: Fraud Team
     columns:
-      - name: event_control_id
-        description: Identifier of the control event
+      - name: control_id
+        description: Identifier of the control
         data_tests:
           - unique
           - not_null
+      - name: event_control_id
+        description: Identifier of the control event, which lists one or more controls
       - name: document_id
         description: Identifier of the document
         data_tests:

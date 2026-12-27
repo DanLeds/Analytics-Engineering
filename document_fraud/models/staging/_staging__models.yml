@@ -3,17 +3,23 @@ version: 2
 models:
   - name: stg_document_controls
     description: >
-      One row per control event applied to a document by the fraud detection service.
-      Only the first control of the source JSON array is read.
+      One row per control applied to a document by the fraud detection service.
+      A control event lists one or more controls. The document face is the first one of the event.
     config:
       meta:
         owner: Fraud Team
     columns:
-      - name: event_id
-        description: Unique identifier of the control event
+      - name: control_id
+        description: Unique identifier of the control, made of the event and the position in the event
         data_tests:
           - unique
           - not_null
+      - name: event_id
+        description: Identifier of the control event
+        data_tests:
+          - not_null
+      - name: control_position
+        description: Position of the control in its event, from 1. 0 when the event lists no control
       - name: control_applied_status
         description: Overall status of the control application
       - name: receipt_at

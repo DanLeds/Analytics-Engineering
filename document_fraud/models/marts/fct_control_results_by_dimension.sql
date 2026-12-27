@@ -7,6 +7,7 @@
 with unpivoted as (
     select
         controls.event_control_id,
+        controls.control_position,
         controls.document_id,
         controls.control_status,
         controls.control_issue_at,
