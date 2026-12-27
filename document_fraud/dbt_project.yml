@@ -19,42 +19,48 @@ vars:
   lookback_days: 730
   # Incremental models reload this many days before the last loaded day
   late_arrival_days: 3
-  channels:
-    - 'client 1'
-    - 'client 2'
-    - 'client na'
-  document_categories:
-    - 'address_proof'
-    - 'bank_account_details'
-    - 'digitalid'
-    - 'driving_license'
-    - 'id_card'
-    - 'open_banking'
-    - 'passport'
-    - 'payslip'
-    - 'residence_permit'
-    - 'tax_document'
-  control_names:
-    - 'address_consistency'
-    - 'address_locality_consistency'
-    - 'alternate_family_name_consistency'
-    - 'alternate_family_name_detection'
-    - 'bic_iban_consistency'
-    - 'birthdate_mrz_consistency'
-    - 'date_validation'
-    - 'family_name_account_holder_search'
-    - 'family_name_consistency'
-    - 'family_name_search'
-    - 'personal_id_consistency'
+
+  dbt_project_evaluator:
+    # int_document_controls_enriched feeds four marts on purpose: it is the only join
+    models_fanout_threshold: 5
 
 models:
   document_fraud:
     staging:
       +materialized: view
       +tags: ["staging"]
-    analyse:
+    intermediate:
+      +materialized: view
+    marts:
       +materialized: table
       +tags: ["nightly_1"]
+      +contract:
+        enforced: true
+
+  # Audits the project structure. Off by default, enabled in CI.
+  dbt_project_evaluator:
+    +enabled: "{{ env_var('DBT_PROJECT_EVALUATOR', 'False') | as_bool }}"
+    +schema: project_evaluator
+    marts:
+      structure:
+        # Two sources with one table each: one folder per source would add nothing
+        fct_model_directories:
+          +enabled: false
+        fct_source_directories:
+          +enabled: false
+
+data_tests:
+  dbt_project_evaluator:
+    +severity: error
+
+seeds:
+  dbt_project_evaluator:
+    +enabled: "{{ env_var('DBT_PROJECT_EVALUATOR', 'False') | as_bool }}"
+    +schema: project_evaluator
+
+dispatch:
+  - macro_namespace: dbt
+    search_order: ['document_fraud', 'dbt_project_evaluator', 'dbt']
 
 on-run-start:
   - "{{ log('Starting dbt run for document_fraud project', info=True) }}"

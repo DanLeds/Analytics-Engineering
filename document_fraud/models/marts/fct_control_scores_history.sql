@@ -28,4 +28,4 @@ select
     created_at,
     snapshot_date,
     unique_key
-from {{ ref('RESULTS_CONTROL_SCORE_2') }}
+from {{ ref('fct_control_scores') }}

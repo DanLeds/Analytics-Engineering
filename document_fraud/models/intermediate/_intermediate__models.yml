@@ -1,0 +1,97 @@
+version: 2
+
+models:
+  - name: int_document_creations_latest
+    description: >
+      One row per document: its most recent creation event.
+    config:
+      meta:
+        owner: Fraud Team / dan_leds@document_fraud.com
+    columns:
+      - name: document_id
+        description: Identifier of the document
+        data_tests:
+          - unique
+          - not_null
+      - name: event_id
+        description: Most recent creation event of the document
+
+  - name: int_document_controls_enriched
+    description: >
+      One row per control event with the attributes of its document.
+      The only join between controls and creations: every mart reads this model or one built on it.
+    config:
+      meta:
+        owner: Fraud Team / dan_leds@document_fraud.com
+    columns:
+      - name: event_control_id
+        description: Identifier of the control event
+        data_tests:
+          - unique
+          - not_null
+      - name: document_id
+        description: Identifier of the document
+        data_tests:
+          - not_null
+      - name: event_creation_document_id
+        description: Most recent creation event of the document, null when none was received
+      - name: document_receipt_at
+        description: Date the document was received
+      - name: document_channel_acquisition_id
+        description: Acquisition channel where the document was created
+      - name: acquisition_type
+        description: How the document was supplied (file upload or phone scan)
+      - name: document_subtype
+        description: "Full subtype: category, issuing country and year"
+      - name: document_category
+        description: Document category (id_card, passport, etc.)
+      - name: document_issuing_country
+        description: Three-letter code of the issuing country
+      - name: document_issue_year
+        description: Year the document was issued
+      - name: control_applied_status
+        description: Overall status of the control application
+      - name: control_receipt_at
+        description: Date the control was received
+      - name: control_issue_at
+        description: Timestamp when the document was issued after control
+      - name: control_score
+        description: Score category assigned to the document
+      - name: control_status
+        description: "Result of the control: OK, KO, NA or null"
+      - name: document_face_id
+        description: Identifier of the document face (recto, verso)
+      - name: document_type
+        description: Type of document face or element
+      - name: control_domain
+        description: Domain of the control (kyc, etc.)
+      - name: control_channel_acquisition_id
+        description: Channel the applicant came from
+      - name: control_subject
+        description: "Subject of the control: applicant or document"
+      - name: control_name
+        description: Area where the control is exercised
+
+  - name: int_document_controls_scored
+    description: >
+      One row per control event within the lookback period, with the status of its document
+      for that control score. One KO makes the document KO, otherwise the most recent control decides.
+    config:
+      meta:
+        owner: Fraud Team / dan_leds@document_fraud.com
+    columns:
+      - name: event_control_id
+        description: Identifier of the control event
+        data_tests:
+          - unique
+          - not_null
+      - name: document_id
+        description: Identifier of the document
+        data_tests:
+          - not_null
+      - name: control_score
+        description: "Score category, 'controlna' when missing"
+        data_tests:
+          - not_null
+      - name: document_status
+        description: Status of the document within the score

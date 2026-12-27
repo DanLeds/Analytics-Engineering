@@ -39,6 +39,9 @@ jobs:
       - name: Start Postgres with synthetic data
         run: docker compose up -d --wait
 
+      - name: Install dbt packages
+        run: dbt deps
+
       - name: Lint SQL
         run: sqlfluff lint models
 
@@ -53,3 +56,8 @@ jobs:
 
       - name: Check events and history
         run: docker compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 < ../docker/ci/check_incremental.sql
+
+      - name: Check project structure
+        run: dbt build --select package:dbt_project_evaluator
+        env:
+          DBT_PROJECT_EVALUATOR: "True"

@@ -2,7 +2,7 @@ version: 2
 
 unit_tests:
   - name: controlled_maps_identifier_to_control_name_and_subject
-    model: V_STG_DOCUMENTS_CONTROLLED
+    model: stg_document_controls
     overrides:
       macros:
         is_incremental: false
@@ -20,7 +20,7 @@ unit_tests:
 
   - name: controlled_incremental_reloads_late_arrival_window
     description: Last loaded day is 2026-01-10 and the window is 3 days, so events are reloaded from 2026-01-07.
-    model: V_STG_DOCUMENTS_CONTROLLED
+    model: stg_document_controls
     overrides:
       macros:
         is_incremental: true
@@ -43,7 +43,7 @@ unit_tests:
         - {event_id: after}
 
   - name: controlled_incremental_loads_everything_when_table_is_empty
-    model: V_STG_DOCUMENTS_CONTROLLED
+    model: stg_document_controls
     overrides:
       macros:
         is_incremental: true
@@ -59,7 +59,7 @@ unit_tests:
         - {event_id: e1}
 
   - name: created_extracts_country_and_year_from_subtype
-    model: V_STG_DOCUMENTS_CREATED
+    model: stg_document_creations
     given:
       - input: source('CREATION', 'test_technique_ae_document_created')
         rows:
@@ -73,16 +73,3 @@ unit_tests:
         - {event_id: e2, document_category: passport, document_issuing_country: esp, document_issue_year: '2019'}
         - {event_id: e3, document_category: payslip, document_issuing_country: fra, document_issue_year: null}
         - {event_id: e4, document_category: passport, document_issuing_country: xyz, document_issue_year: null}
-
-  - name: created_latest_keeps_most_recent_creation
-    model: V_STG_DOCUMENTS_CREATED_LATEST
-    given:
-      - input: ref('V_STG_DOCUMENTS_CREATED')
-        rows:
-          - {event_id: old, document_id: d1, issue_at: '2026-01-01 10:00:00', document_category: id_card}
-          - {event_id: new, document_id: d1, issue_at: '2026-01-02 09:00:00', document_category: passport}
-          - {event_id: only, document_id: d2, issue_at: '2026-01-01 10:00:00', document_category: payslip}
-    expect:
-      rows:
-        - {event_id: new, document_id: d1, document_category: passport}
-        - {event_id: only, document_id: d2, document_category: payslip}

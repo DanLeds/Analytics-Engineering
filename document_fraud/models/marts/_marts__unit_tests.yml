@@ -1,0 +1,114 @@
+version: 2
+
+# Dates use the Postgres literal 'today' because the models filter on current_date.
+unit_tests:
+  - name: document_controls_incremental_reloads_late_arrival_window
+    model: fct_document_controls
+    overrides:
+      macros:
+        is_incremental: true
+      vars:
+        late_arrival_days: 3
+    given:
+      - input: ref('int_document_controls_enriched')
+        rows:
+          - {event_control_id: too_late, control_receipt_at: '2026-01-06'}
+          - {event_control_id: late, control_receipt_at: '2026-01-07'}
+          - {event_control_id: same_day, control_receipt_at: '2026-01-10'}
+      - input: this
+        format: sql
+        rows: select '2026-01-10'::date as control_receipt_at
+    expect:
+      rows:
+        - {event_control_id: late}
+        - {event_control_id: same_day}
+
+  - name: document_controls_incremental_loads_when_table_is_empty
+    model: fct_document_controls
+    overrides:
+      macros:
+        is_incremental: true
+    given:
+      - input: ref('int_document_controls_enriched')
+        rows:
+          - {event_control_id: e1, control_receipt_at: today}
+      - input: this
+        format: sql
+        rows: select null::date as control_receipt_at where false
+    expect:
+      rows:
+        - {event_control_id: e1}
+
+  - name: by_dimension_counts_and_percentages
+    description: d2 has a KO then an OK on the same day, so it counts once, as KO.
+    model: fct_control_results_by_dimension
+    given:
+      - input: ref('int_document_controls_enriched')
+        rows:
+          - {event_control_id: e1, document_id: d1, control_issue_at: today, control_status: OK, control_name: date_validation, control_channel_acquisition_id: client 1, document_category: id_card, document_issuing_country: fra, document_issue_year: '2021'}
+          - {event_control_id: e2, document_id: d2, control_issue_at: today, control_status: KO, control_name: date_validation, control_channel_acquisition_id: client 1, document_category: id_card, document_issuing_country: fra, document_issue_year: '2021'}
+          - {event_control_id: e3, document_id: d2, control_issue_at: today, control_status: OK, control_name: date_validation, control_channel_acquisition_id: client 1, document_category: id_card, document_issuing_country: fra, document_issue_year: '2021'}
+          - {event_control_id: e4, document_id: d3, control_issue_at: today, control_status: null, control_name: date_validation, control_channel_acquisition_id: client 1, document_category: id_card, document_issuing_country: fra, document_issue_year: '2021'}
+    expect:
+      rows:
+        - {dimension_name: control_name, dimension_value: date_validation, count_document: 3, count_ok: 1, perc_ok: 33.33, count_ko: 1, perc_ko: 33.33, count_na: 0, perc_na: '0.00', count_null: 1, perc_null: 33.33}
+        - {dimension_name: channel_acquisition_id, dimension_value: client 1, count_document: 3, count_ok: 1, perc_ok: 33.33, count_ko: 1, perc_ko: 33.33, count_na: 0, perc_na: '0.00', count_null: 1, perc_null: 33.33}
+        - {dimension_name: document_category, dimension_value: id_card, count_document: 3, count_ok: 1, perc_ok: 33.33, count_ko: 1, perc_ko: 33.33, count_na: 0, perc_na: '0.00', count_null: 1, perc_null: 33.33}
+        - {dimension_name: document_issuing_country, dimension_value: fra, count_document: 3, count_ok: 1, perc_ok: 33.33, count_ko: 1, perc_ko: 33.33, count_na: 0, perc_na: '0.00', count_null: 1, perc_null: 33.33}
+        - {dimension_name: document_issue_year, dimension_value: '2021', count_document: 3, count_ok: 1, perc_ok: 33.33, count_ko: 1, perc_ko: 33.33, count_na: 0, perc_na: '0.00', count_null: 1, perc_null: 33.33}
+
+  - name: monthly_keeps_unlisted_and_missing_values
+    model: fct_control_results_monthly
+    given:
+      - input: ref('int_document_controls_enriched')
+        rows:
+          - {event_control_id: e1, document_id: d1, control_issue_at: today, control_status: OK, control_name: date_validation, control_channel_acquisition_id: client 3, document_category: new_category}
+          - {event_control_id: e2, document_id: d2, control_issue_at: today, control_status: KO}
+    expect:
+      rows:
+        - {channel_acquisition_id: client 3, document_category: new_category, control_name: date_validation, count_document: 1, count_ok: 1, count_ko: 0}
+        - {channel_acquisition_id: client na, document_category: unknown, control_name: unknown, count_document: 1, count_ok: 0, count_ko: 1}
+
+  - name: scores_counts_and_percentages
+    model: fct_control_scores
+    given:
+      - input: ref('int_document_controls_scored')
+        rows: &scored
+          - {event_control_id: e1, document_id: d1, control_score: standard, document_status: OK}
+          - {event_control_id: e2, document_id: d2, control_score: standard, document_status: OK}
+          - {event_control_id: e3, document_id: d3, control_score: standard, document_status: KO}
+          - {event_control_id: e4, document_id: d3, control_score: standard, document_status: KO}
+          - {event_control_id: e5, document_id: d4, control_score: controlna, document_status: null}
+    expect:
+      rows:
+        - {control_score: standard, control_status: OK, document_count: 2, total_documents: 3, percentage: 66.67}
+        - {control_score: standard, control_status: KO, document_count: 1, total_documents: 3, percentage: 33.33}
+        - {control_score: controlna, control_status: null, document_count: 1, total_documents: 1, percentage: '100.00'}
+
+  - name: scores_summary_counts_and_percentages
+    model: fct_control_scores_summary
+    given:
+      - input: ref('int_document_controls_scored')
+        rows: *scored
+    expect:
+      rows:
+        - {control_score: standard, total_documents: 3, count_ok: 2, perc_ok: 66.67, count_ko: 1, perc_ko: 33.33, count_null: 0, perc_null: '0.00'}
+        - {control_score: controlna, total_documents: 1, count_ok: 0, perc_ok: '0.00', count_ko: 0, perc_ko: '0.00', count_null: 1, perc_null: '100.00'}
+
+  - name: trends_growth_is_relative_to_previous_month
+    description: 4 documents last month, 3 this month, so -25 percent.
+    model: fct_control_score_trends
+    given:
+      - input: ref('int_document_controls_enriched')
+        format: sql
+        rows: |
+          select 'p' || n as event_control_id, 'p' || n as document_id, 'standard' as control_score, 'OK' as control_status,
+                 (date_trunc('month', current_date) - interval '1 month')::timestamp as control_issue_at
+          from generate_series(1, 4) n
+          union all
+          select 'c' || n, 'c' || n, 'standard', 'OK', date_trunc('month', current_date)::timestamp
+          from generate_series(1, 3) n
+    expect:
+      rows:
+        - {control_score: standard, count_document: 4, count_ok: 4, perc_ok: '100.00', prev_month_count: null, mom_change: null, mom_growth_pct: null}
+        - {control_score: standard, count_document: 3, count_ok: 3, perc_ok: '100.00', prev_month_count: 4, mom_change: -1, mom_growth_pct: '-25.00'}

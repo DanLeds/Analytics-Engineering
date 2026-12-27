@@ -1,0 +1,54 @@
+version: 2
+
+# Dates use the Postgres literal 'today' because the models filter on current_date.
+unit_tests:
+  - name: created_latest_keeps_most_recent_creation
+    model: int_document_creations_latest
+    given:
+      - input: ref('stg_document_creations')
+        rows:
+          - {event_id: old, document_id: d1, issue_at: '2026-01-01 10:00:00', document_category: id_card}
+          - {event_id: new, document_id: d1, issue_at: '2026-01-02 09:00:00', document_category: passport}
+          - {event_id: only, document_id: d2, issue_at: '2026-01-01 10:00:00', document_category: payslip}
+    expect:
+      rows:
+        - {event_id: new, document_id: d1, document_category: passport}
+        - {event_id: only, document_id: d2, document_category: payslip}
+
+  - name: enriched_keeps_controls_without_creation
+    model: int_document_controls_enriched
+    given:
+      - input: ref('stg_document_controls')
+        rows:
+          - {event_id: e1, document_id: d1}
+          - {event_id: e2, document_id: d2}
+      - input: ref('int_document_creations_latest')
+        rows:
+          - {event_id: c1, document_id: d1, document_category: id_card}
+    expect:
+      rows:
+        - {event_control_id: e1, event_creation_document_id: c1, document_category: id_card}
+        - {event_control_id: e2, event_creation_document_id: null, document_category: null}
+
+  - name: scored_one_ko_makes_the_document_ko
+    description: >
+      d1 has a KO then a more recent OK, so KO. d2 has no KO, so its most recent control decides.
+      d3 is KO for one score only.
+    model: int_document_controls_scored
+    given:
+      - input: ref('int_document_controls_enriched')
+        rows:
+          - {event_control_id: e1, document_id: d1, control_score: standard, control_status: KO, control_issue_at: today}
+          - {event_control_id: e2, document_id: d1, control_score: standard, control_status: OK, control_issue_at: tomorrow}
+          - {event_control_id: e3, document_id: d2, control_score: standard, control_status: OK, control_issue_at: today}
+          - {event_control_id: e4, document_id: d2, control_score: standard, control_status: NA, control_issue_at: tomorrow}
+          - {event_control_id: e5, document_id: d3, control_score: standard, control_status: KO, control_issue_at: today}
+          - {event_control_id: e6, document_id: d3, control_score: null, control_status: OK, control_issue_at: today}
+    expect:
+      rows:
+        - {event_control_id: e1, control_score: standard, document_status: KO}
+        - {event_control_id: e2, control_score: standard, document_status: KO}
+        - {event_control_id: e3, control_score: standard, document_status: NA}
+        - {event_control_id: e4, control_score: standard, document_status: NA}
+        - {event_control_id: e5, control_score: standard, document_status: KO}
+        - {event_control_id: e6, control_score: controlna, document_status: OK}

@@ -1,0 +1,65 @@
+{{ config(
+    indexes=[
+        {'columns': ['control_score'], 'unique': True},
+        {'columns': ['metrics_json'], 'type': 'gin'}
+    ],
+    post_hook="ANALYZE {{ this }}"
+) }}
+
+with by_score as (
+    select
+        control_score,
+        {{ status_counts('total_documents') }},
+        min(control_issue_at)::date as first_issue_date,
+        max(control_issue_at)::date as last_issue_date,
+        count(distinct document_category) as unique_categories,
+        count(distinct document_issuing_country) as unique_countries
+    from {{ ref('int_document_controls_scored') }}
+    group by control_score
+),
+
+with_percentages as (
+    select
+        *,
+        {{ calculate_percentage('count_ok', 'total_documents') }} as perc_ok,
+        {{ calculate_percentage('count_ko', 'total_documents') }} as perc_ko,
+        {{ calculate_percentage('count_na', 'total_documents') }} as perc_na,
+        {{ calculate_percentage('count_null', 'total_documents') }} as perc_null,
+        last_issue_date - first_issue_date as days_span
+    from by_score
+)
+
+select
+    control_score,
+    total_documents,
+    count_ok,
+    perc_ok,
+    count_ko,
+    perc_ko,
+    count_na,
+    perc_na,
+    count_null,
+    perc_null,
+    first_issue_date,
+    last_issue_date,
+    days_span,
+    unique_categories,
+    unique_countries,
+    jsonb_build_object(
+        'counts', jsonb_build_object(
+            'ok', count_ok, 'ko', count_ko, 'na', count_na, 'null', count_null, 'total', total_documents
+        ),
+        'percentages', jsonb_build_object(
+            'ok_pct', perc_ok, 'ko_pct', perc_ko, 'na_pct', perc_na, 'null_pct', perc_null
+        ),
+        'metadata', jsonb_build_object(
+            'first_date', first_issue_date,
+            'last_date', last_issue_date,
+            'days_span', days_span,
+            'unique_categories', unique_categories,
+            'unique_countries', unique_countries
+        )
+    ) as metrics_json,
+    now() at time zone 'UTC' as created_at,
+    current_date as snapshot_date
+from with_percentages
