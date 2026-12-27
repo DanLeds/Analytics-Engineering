@@ -1,0 +1,23 @@
+# Local and CI database, filled with synthetic data on first start.
+# Reset everything with: docker compose down -v
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ${DBT_USER:-postgres}
+      POSTGRES_PASSWORD: ${DBT_PASSWORD:-postgres}
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:${DBT_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # TCP check: the init scripts run on a server that only listens on the socket
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgdata:
