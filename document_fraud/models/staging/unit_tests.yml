@@ -1,0 +1,84 @@
+version: 2
+
+unit_tests:
+  - name: controlled_maps_identifier_to_control_name_and_subject
+    model: V_STG_DOCUMENTS_CONTROLLED
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: source('CONTROLS', 'test_technique_ae_document_controlled')
+        rows:
+          - {id: e1, doc_id: d1, data_documentcontrolsdata_documentcontrols_anonymized: '[{"status": "OK", "identifier": " Document.FamilyNameConsistency "}]'}
+          - {id: e2, doc_id: d2, data_documentcontrolsdata_documentcontrols_anonymized: '[{"status": "KO", "identifier": "applicant.alternateFamilyNameConsistency"}]'}
+          - {id: e3, doc_id: d3, data_documentcontrolsdata_documentcontrols_anonymized: '[{"status": "NA", "identifier": "document.somethingElse"}]'}
+    expect:
+      rows:
+        - {event_id: e1, control_status: OK, control_subject: document, control_name: family_name_consistency}
+        - {event_id: e2, control_status: KO, control_subject: applicant, control_name: alternate_family_name_consistency}
+        - {event_id: e3, control_status: NA, control_subject: document, control_name: null}
+
+  - name: controlled_incremental_reloads_last_loaded_day
+    description: Events received later on the last loaded day must not be lost.
+    model: V_STG_DOCUMENTS_CONTROLLED
+    overrides:
+      macros:
+        is_incremental: true
+    given:
+      - input: source('CONTROLS', 'test_technique_ae_document_controlled')
+        rows:
+          - {id: before, doc_id: d1, data_eventdate: '2026-01-09'}
+          - {id: same_day, doc_id: d2, data_eventdate: '2026-01-10'}
+          - {id: after, doc_id: d3, data_eventdate: '2026-01-11'}
+      - input: this
+        format: sql
+        rows: select 'x' as event_id, '2026-01-10'::date as receipt_at
+    expect:
+      rows:
+        - {event_id: same_day}
+        - {event_id: after}
+
+  - name: controlled_incremental_loads_everything_when_table_is_empty
+    model: V_STG_DOCUMENTS_CONTROLLED
+    overrides:
+      macros:
+        is_incremental: true
+    given:
+      - input: source('CONTROLS', 'test_technique_ae_document_controlled')
+        rows:
+          - {id: e1, doc_id: d1, data_eventdate: '2026-01-09'}
+      - input: this
+        format: sql
+        rows: select null::text as event_id, null::date as receipt_at where false
+    expect:
+      rows:
+        - {event_id: e1}
+
+  - name: created_extracts_country_and_year_from_subtype
+    model: V_STG_DOCUMENTS_CREATED
+    given:
+      - input: source('CREATION', 'test_technique_ae_document_created')
+        rows:
+          - {id: e1, data_documentclass_documentsubtype: ID_CARD_FRA_2021, data_documentclass_documenttype: ' ID_CARD '}
+          - {id: e2, data_documentclass_documentsubtype: PASSPORT_ESP_2019, data_documentclass_documenttype: PASSPORT}
+          - {id: e3, data_documentclass_documentsubtype: PAYSLIP_FRA, data_documentclass_documenttype: PAYSLIP}
+          - {id: e4, data_documentclass_documentsubtype: PASSPORT_XYZ, data_documentclass_documenttype: PASSPORT}
+    expect:
+      rows:
+        - {event_id: e1, document_category: id_card, document_issuing_country: fra, document_issue_year: '2021'}
+        - {event_id: e2, document_category: passport, document_issuing_country: esp, document_issue_year: '2019'}
+        - {event_id: e3, document_category: payslip, document_issuing_country: fra, document_issue_year: null}
+        - {event_id: e4, document_category: passport, document_issuing_country: xyz, document_issue_year: null}
+
+  - name: created_latest_keeps_most_recent_creation
+    model: V_STG_DOCUMENTS_CREATED_LATEST
+    given:
+      - input: ref('V_STG_DOCUMENTS_CREATED')
+        rows:
+          - {event_id: old, document_id: d1, issue_at: '2026-01-01 10:00:00', document_category: id_card}
+          - {event_id: new, document_id: d1, issue_at: '2026-01-02 09:00:00', document_category: passport}
+          - {event_id: only, document_id: d2, issue_at: '2026-01-01 10:00:00', document_category: payslip}
+    expect:
+      rows:
+        - {event_id: new, document_id: d1, document_category: passport}
+        - {event_id: only, document_id: d2, document_category: payslip}

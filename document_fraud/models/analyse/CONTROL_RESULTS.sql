@@ -19,7 +19,7 @@ with base as (
         cr.document_issue_year,
         co.issue_at
     from {{ ref('V_STG_DOCUMENTS_CONTROLLED') }} co
-    inner join {{ ref('V_STG_DOCUMENTS_CREATED') }} cr
+    inner join {{ ref('V_STG_DOCUMENTS_CREATED_LATEST') }} cr
         using (document_id)
     where {{ lookback_filter('co.issue_at') }}
 ),

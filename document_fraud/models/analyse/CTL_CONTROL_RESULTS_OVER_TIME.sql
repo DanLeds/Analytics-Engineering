@@ -4,8 +4,7 @@
     labels={"table_type": "aggregate_table"},
     indexes=[
         {'columns': ['issue_date'], 'type': 'brin'},
-        {'columns': ['channel_acquisition_id']},
-        {'columns': ['control_name']}
+        {'columns': ['channel_acquisition_id']}
     ]
 ) }}
 
@@ -40,22 +39,8 @@ with date_dimension as (
     ) as issue_date
 ),
 
-channels as (
-    select unnest(array[{% for c in channels %}'{{ c }}'{% if not loop.last %}, {% endif %}{% endfor %}]) as channel_acquisition_id
-),
-
 categories as (
     select unnest(array[{% for c in document_categories %}'{{ c }}'{% if not loop.last %}, {% endif %}{% endfor %}]) as document_category
-),
-
-date_and_client as (
-    select
-        d.issue_date,
-        ch.channel_acquisition_id,
-        cat.document_category
-    from date_dimension d
-    cross join channels ch
-    cross join categories cat
 ),
 
 base as (
@@ -69,9 +54,26 @@ base as (
         coalesce(co.channel_acquisition_id, 'client na') as channel_acquisition_id,
         cr.document_category
     from {{ ref('V_STG_DOCUMENTS_CONTROLLED') }} co
-    left join {{ ref('V_STG_DOCUMENTS_CREATED') }} cr
+    left join {{ ref('V_STG_DOCUMENTS_CREATED_LATEST') }} cr
         using (document_id)
     where {{ lookback_filter('co.issue_at') }}
+),
+
+channels as (
+    -- channels listed in the variable, plus any other channel found in the data
+    select unnest(array[{% for c in channels %}'{{ c }}'{% if not loop.last %}, {% endif %}{% endfor %}]) as channel_acquisition_id
+    union
+    select channel_acquisition_id from base
+),
+
+date_and_client as (
+    select
+        d.issue_date,
+        ch.channel_acquisition_id,
+        cat.document_category
+    from date_dimension d
+    cross join channels ch
+    cross join categories cat
 ),
 
 control_aggregations as (

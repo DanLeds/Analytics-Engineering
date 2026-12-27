@@ -6,6 +6,7 @@ models:
       Time-series aggregate table showing control results over time.
       Pivots 11 control types into columns with counts for OK/KO/NA/NULL statuses.
       Data is aggregated by month, channel, and document category.
+      Channels missing from the `channels` variable are kept under their own identifier.
     meta:
       owner: Fraud Team / dan_leds@document_fraud.com
     tests:
