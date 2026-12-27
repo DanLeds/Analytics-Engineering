@@ -7,11 +7,11 @@ unit_tests:
       macros:
         is_incremental: false
     given:
-      - input: source('CONTROLS', 'test_technique_ae_document_controlled')
+      - input: source('CONTROLS', 'raw_document_controls')
         rows:
-          - {id: e1, doc_id: d1, data_documentcontrolsdata_documentcontrols_anonymized: '[{"status": "OK", "identifier": " Document.FamilyNameConsistency "}]'}
-          - {id: e2, doc_id: d2, data_documentcontrolsdata_documentcontrols_anonymized: '[{"status": "KO", "identifier": "applicant.alternateFamilyNameConsistency"}]'}
-          - {id: e3, doc_id: d3, data_documentcontrolsdata_documentcontrols_anonymized: '[{"status": "NA", "identifier": "document.somethingElse"}]'}
+          - {id: e1, document_id: d1, controls: '[{"status": "OK", "identifier": " Document.FamilyNameConsistency "}]'}
+          - {id: e2, document_id: d2, controls: '[{"status": "KO", "identifier": "applicant.alternateFamilyNameConsistency"}]'}
+          - {id: e3, document_id: d3, controls: '[{"status": "NA", "identifier": "document.somethingElse"}]'}
     expect:
       rows:
         - {event_id: e1, control_status: OK, control_subject: document, control_name: family_name_consistency}
@@ -27,12 +27,12 @@ unit_tests:
       vars:
         late_arrival_days: 3
     given:
-      - input: source('CONTROLS', 'test_technique_ae_document_controlled')
+      - input: source('CONTROLS', 'raw_document_controls')
         rows:
-          - {id: too_late, doc_id: d1, data_eventdate: '2026-01-06'}
-          - {id: late, doc_id: d1, data_eventdate: '2026-01-07'}
-          - {id: same_day, doc_id: d2, data_eventdate: '2026-01-10'}
-          - {id: after, doc_id: d3, data_eventdate: '2026-01-11'}
+          - {id: too_late, document_id: d1, event_date: '2026-01-06'}
+          - {id: late, document_id: d1, event_date: '2026-01-07'}
+          - {id: same_day, document_id: d2, event_date: '2026-01-10'}
+          - {id: after, document_id: d3, event_date: '2026-01-11'}
       - input: this
         format: sql
         rows: select 'x' as event_id, '2026-01-10'::date as receipt_at
@@ -48,9 +48,9 @@ unit_tests:
       macros:
         is_incremental: true
     given:
-      - input: source('CONTROLS', 'test_technique_ae_document_controlled')
+      - input: source('CONTROLS', 'raw_document_controls')
         rows:
-          - {id: e1, doc_id: d1, data_eventdate: '2026-01-09'}
+          - {id: e1, document_id: d1, event_date: '2026-01-09'}
       - input: this
         format: sql
         rows: select null::text as event_id, null::date as receipt_at where false
@@ -61,12 +61,12 @@ unit_tests:
   - name: created_extracts_country_and_year_from_subtype
     model: stg_document_creations
     given:
-      - input: source('CREATION', 'test_technique_ae_document_created')
+      - input: source('CREATION', 'raw_document_creations')
         rows:
-          - {id: e1, data_documentclass_documentsubtype: ID_CARD_FRA_2021, data_documentclass_documenttype: ' ID_CARD '}
-          - {id: e2, data_documentclass_documentsubtype: PASSPORT_ESP_2019, data_documentclass_documenttype: PASSPORT}
-          - {id: e3, data_documentclass_documentsubtype: PAYSLIP_FRA, data_documentclass_documenttype: PAYSLIP}
-          - {id: e4, data_documentclass_documentsubtype: PASSPORT_XYZ, data_documentclass_documenttype: PASSPORT}
+          - {id: e1, document_subtype: ID_CARD_FRA_2021, document_type: ' ID_CARD '}
+          - {id: e2, document_subtype: PASSPORT_ESP_2019, document_type: PASSPORT}
+          - {id: e3, document_subtype: PAYSLIP_FRA, document_type: PAYSLIP}
+          - {id: e4, document_subtype: PASSPORT_XYZ, document_type: PASSPORT}
     expect:
       rows:
         - {event_id: e1, document_category: id_card, document_issuing_country: fra, document_issue_year: '2021'}

@@ -4,8 +4,8 @@
 -- Recover them with: dbt build --full-refresh --select stg_document_controls+
 select
     src.id as event_id,
-    src.data_eventdate
-from {{ source('CONTROLS', 'test_technique_ae_document_controlled') }} as src
+    src.event_date
+from {{ source('CONTROLS', 'raw_document_controls') }} as src
 where not exists (
     select 1
     from {{ ref('stg_document_controls') }} as stg

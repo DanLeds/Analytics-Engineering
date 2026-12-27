@@ -8,9 +8,9 @@ sources:
       freshness:
         warn_after: {count: 24, period: hour}
         error_after: {count: 48, period: hour}
-      loaded_at_field: time
+      loaded_at_field: recorded_at
     tables:
-      - name: test_technique_ae_document_controlled
+      - name: raw_document_controls
         description: Raw events of document controls applied by the verification system
         columns:
           - name: id
@@ -18,23 +18,23 @@ sources:
             data_tests:
               - unique
               - not_null
-          - name: doc_id
+          - name: document_id
             description: Document identifier being controlled
             data_tests:
               - not_null
-          - name: data_documentcontrolsdata_documentcontrols_anonymized
+          - name: controls
             description: JSONB containing anonymized control details and status
-          - name: data_documentcontrolsdata_documentfaceids
+          - name: document_faces
             description: JSONB containing document face identifiers and metadata
-          - name: data_documentcontrolsdata_status
+          - name: applied_status
             description: Overall status of the control application
-          - name: data_eventdate
+          - name: event_date
             description: Date when the control event occurred
             data_tests:
               - not_null
-          - name: data_score
+          - name: score_category
             description: Control score category assigned to the document
-          - name: time
+          - name: recorded_at
             description: Timestamp when the record was created
             data_tests:
               - not_null
@@ -46,9 +46,9 @@ sources:
       freshness:
         warn_after: {count: 24, period: hour}
         error_after: {count: 48, period: hour}
-      loaded_at_field: time
+      loaded_at_field: recorded_at
     tables:
-      - name: test_technique_ae_document_created
+      - name: raw_document_creations
         description: Raw events of document creations in the system
         columns:
           - name: id
@@ -56,21 +56,21 @@ sources:
             data_tests:
               - unique
               - not_null
-          - name: data_id_id
+          - name: document_id
             description: Document identifier
             data_tests:
               - not_null
-          - name: data_acquisitionid_organizationid
+          - name: channel_id
             description: Organization/channel through which the document was acquired
-          - name: data_documentclass_documentsubtype
+          - name: document_subtype
             description: Document subtype classification (contains country and year info)
-          - name: data_documentclass_documenttype
+          - name: document_type
             description: Document type/category
-          - name: data_eventdate
+          - name: event_date
             description: Date when the document was created
             data_tests:
               - not_null
-          - name: time
+          - name: recorded_at
             description: Timestamp when the record was created
             data_tests:
               - not_null

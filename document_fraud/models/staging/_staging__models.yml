@@ -7,7 +7,7 @@ models:
       Only the first control of the source JSON array is read.
     config:
       meta:
-        owner: Fraud Team / dan_leds@document_fraud.com
+        owner: Fraud Team
     columns:
       - name: event_id
         description: Unique identifier of the control event
@@ -78,7 +78,7 @@ models:
       One row per document creation event. A document can be created several times.
     config:
       meta:
-        owner: Fraud Team / dan_leds@document_fraud.com
+        owner: Fraud Team
     columns:
       - name: event_id
         description: Unique identifier of the creation event

@@ -8,7 +8,7 @@ DECLARE
     corrected BIGINT;
     snapshots BIGINT;
 BEGIN
-    SELECT count(*) INTO expected FROM public.test_technique_ae_document_controlled;
+    SELECT count(*) INTO expected FROM public.raw_document_controls;
     SELECT count(*) INTO staged FROM analytics.stg_document_controls;
     SELECT
         count(*),
