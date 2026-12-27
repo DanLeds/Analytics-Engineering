@@ -1,0 +1,3 @@
+# Optional: run the project on BigQuery. Install on top of requirements.txt
+dbt-bigquery==1.12.5
+dbt-metricflow[dbt-bigquery]==0.16.0

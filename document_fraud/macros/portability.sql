@@ -33,6 +33,7 @@ from unnest(generate_date_array({{ first_day }}, {{ last_day }})) as date_day
 {#
   Text value of a key in a JSON object, or in the item at the given index (from 0) of a JSON array.
   The value must be a string, a number or a boolean: BigQuery returns null for a nested object.
+  On BigQuery, the column can be JSON, or a STRING that contains JSON.
 #}
 {% macro json_text(json_column, key, index=none) %}{{ return(adapter.dispatch('json_text', 'document_fraud')(json_column, key, index)) }}{% endmacro %}
 {% macro default__json_text(json_column, key, index) -%}
@@ -73,3 +74,32 @@ from unnest(generate_date_array({{ first_day }}, {{ last_day }})) as date_day
 
 {# Refreshes the planner statistics. BigQuery does it on its own. #}
 {% macro analyze_table() %}{% if target.type == 'postgres' %}analyze {{ this }}{% endif %}{% endmacro %}
+
+{#
+  Incremental models replace whole days. Postgres deletes the reloaded rows, then inserts them. BigQuery replaces
+  whole partitions with copy jobs, because row updates (DML) need a billing account.
+#}
+{% macro replace_strategy() %}
+    {{ return('insert_overwrite' if target.type == 'bigquery' else 'delete+insert') }}
+{% endmacro %}
+
+{# Days since 1970-01-01, the key of these partitions. #}
+{% macro day_number(date_expression) -%}
+    {{ dbt.datediff("cast('1970-01-01' as date)", date_expression, 'day') }}
+{%- endmacro %}
+
+{#
+  Partitions on a day number, not on a date: without a billing account, BigQuery silently drops date partitions
+  older than 60 days. The range goes from 2019-04-14 to 2046-08-29, 10,000 days, the most a table can have.
+#}
+{% macro partition_by_day_number(column_name) %}
+    {% if target.type == 'bigquery' %}
+        {{ return({
+            'field': column_name,
+            'data_type': 'int64',
+            'range': {'start': 18000, 'end': 28000, 'interval': 1},
+            'copy_partitions': true
+        }) }}
+    {% endif %}
+    {{ return(none) }}
+{% endmacro %}

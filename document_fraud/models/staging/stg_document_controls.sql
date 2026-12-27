@@ -1,6 +1,7 @@
 {{ config(
     materialized='incremental',
-    incremental_strategy='delete+insert',
+    incremental_strategy=replace_strategy(),
+    partition_by=partition_by_day_number('receipt_day_number'),
     unique_key='event_id',
     on_schema_change='sync_all_columns',
     indexes=[
@@ -50,6 +51,7 @@ select
     control_position,
     control_applied_status,
     receipt_at,
+    {{ day_number('receipt_at') }} as receipt_day_number,
     document_id,
     control_score,
     issue_at,
