@@ -15,6 +15,9 @@ clean-targets:
   - "target"
   - "dbt_packages"
 
+flags:
+  require_generic_test_arguments_property: true
+
 vars:
   lookback_days: 730
   # Incremental models reload this many days before the last loaded day

@@ -112,3 +112,18 @@ unit_tests:
       rows:
         - {control_score: standard, count_document: 4, count_ok: 4, perc_ok: '100.00', prev_month_count: null, mom_change: null, mom_growth_pct: null}
         - {control_score: standard, count_document: 3, count_ok: 3, perc_ok: '100.00', prev_month_count: 4, mom_change: -1, mom_growth_pct: '-25.00'}
+
+  - name: trends_start_on_the_first_day_of_a_month
+    description: The first day of the month 12 months ago is kept, the day before is not.
+    model: fct_control_score_trends
+    given:
+      - input: ref('int_document_controls_enriched')
+        format: sql
+        rows: |
+          select 'kept' as event_control_id, 'kept' as document_id, 'standard' as control_score, 'OK' as control_status,
+                 (date_trunc('month', current_date) - interval '12 months')::timestamp as control_issue_at
+          union all
+          select 'excluded', 'excluded', 'standard', 'OK', (date_trunc('month', current_date) - interval '12 months 1 day')::timestamp
+    expect:
+      rows:
+        - {control_score: standard, count_document: 1, prev_month_count: null}
