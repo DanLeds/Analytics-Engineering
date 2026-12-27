@@ -77,8 +77,50 @@ jobs:
         env:
           DBT_PROJECT_EVALUATOR: "True"
 
+  # Compiles the project for BigQuery without any access to Google Cloud: no secret in this repository.
+  # The results themselves are compared by hand, see the README.
+  bigquery-compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+
+      - name: Install dbt with the BigQuery adapter
+        run: pip install -r ../requirements.txt -r ../requirements-bigquery.txt
+
+      - name: Install dbt packages
+        run: dbt deps
+
+      - name: Compile the first load and the incremental load
+        run: |
+          cp ../bigquery/ci/is_incremental.sql macros/
+          for incremental in false true; do
+            dbt compile --profiles-dir ../bigquery/ci --no-populate-cache --no-introspect \
+              --vars "compile_as_incremental: $incremental" --target-path "target/incremental_$incremental"
+          done
+
+      # dbt does not read the SQL it compiles, so the usual Postgres-only forms are searched for
+      - name: Look for Postgres-only SQL
+        run: |
+          test -f target/incremental_true/compiled/document_fraud/models/marts/fct_document_controls.sql
+          if grep -rnEi --include='*.sql' \
+            "::|->>|#>>|jsonb|distinct on|filter ?\(|lateral|generate_series|interval '|now\(\)" \
+            target/incremental_*/compiled; then
+            echo "::error::Postgres-only SQL in a BigQuery model: use standard SQL or macros/portability.sql"
+            exit 1
+          fi
+
   publish-docs:
-    needs: test
+    needs: [test, bigquery-compile]
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 5
