@@ -1,0 +1,12 @@
+# Lets CI compile the project for BigQuery without any access to Google Cloud.
+# dbt asks for credentials even when it sends no query, so these values are placeholders.
+document_fraud:
+  target: bigquery
+  outputs:
+    bigquery:
+      type: bigquery
+      method: oauth-secrets
+      token: placeholder
+      project: ci-no-connection
+      dataset: ae_analytics
+      threads: 4
