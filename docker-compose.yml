@@ -5,7 +5,8 @@ services:
     image: postgres:18
     environment:
       POSTGRES_USER: ${DBT_USER:-postgres}
-      POSTGRES_PASSWORD: ${DBT_PASSWORD:-postgres}
+      # No password: synthetic data only, and the port is only open on this machine
+      POSTGRES_HOST_AUTH_METHOD: trust
       POSTGRES_DB: postgres
     ports:
       - "127.0.0.1:${DBT_PORT:-5432}:5432"
